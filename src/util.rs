@@ -25,8 +25,11 @@ pub fn rfc3339(t: DateTime<Utc>) -> String {
 }
 
 /// RFC 3339 in UTC with nanoseconds when present, like Go's time.RFC3339Nano.
+/// Go's RFC3339Nano: fractional seconds without trailing zeros.
 pub fn rfc3339_nano(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::AutoSi, true)
+    let s = t.to_rfc3339_opts(SecondsFormat::Nanos, true);
+    let (head, _) = s.split_once('Z').unwrap_or((&s, ""));
+    format!("{}Z", head.trim_end_matches('0').trim_end_matches('.'))
 }
 
 pub fn now_rfc3339() -> String {
@@ -152,6 +155,13 @@ pub fn random_hex(bytes: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rfc3339_nano_trims_like_go() {
+        let t = |ns| DateTime::from_timestamp(1_797_692_400, ns).unwrap();
+        assert_eq!(rfc3339_nano(t(0)), "2026-12-19T15:00:00Z");
+        assert_eq!(rfc3339_nano(t(12_720_300)), "2026-12-19T15:00:00.0127203Z");
+    }
 
     #[test]
     fn times() {

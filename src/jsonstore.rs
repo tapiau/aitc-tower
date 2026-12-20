@@ -204,10 +204,6 @@ impl Order {
         })
     }
 
-    fn count(&self, key: &str) -> usize {
-        self.get().iter().filter(|s| same_project(s, key)).count()
-    }
-
     fn purge(&self, key: &str) -> Result<usize> {
         ignore_noop(self.0.update(|l: &mut Vec<String>| {
             let before = l.len();
