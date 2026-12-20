@@ -1,4 +1,4 @@
-//! ATC Tower: a local dashboard for Copilot, Claude and Codex CLI sessions.
+//! AiTC Tower: a local dashboard for Copilot, Claude and Codex CLI sessions.
 #![allow(clippy::type_complexity)]
 
 mod api;
@@ -17,28 +17,28 @@ mod watch;
 use std::sync::Arc;
 
 const DEFAULT_PORT: u16 = 3901;
-const VERSION: &str = match option_env!("ATC_TOWER_VERSION") {
+const VERSION: &str = match option_env!("AITC_TOWER_VERSION") {
     Some(v) => v,
     None => "dev",
 };
-const COMMIT: &str = match option_env!("ATC_TOWER_COMMIT") {
+const COMMIT: &str = match option_env!("AITC_TOWER_COMMIT") {
     Some(v) => v,
     None => "unknown",
 };
-const BRANCH: &str = match option_env!("ATC_TOWER_BRANCH") {
+const BRANCH: &str = match option_env!("AITC_TOWER_BRANCH") {
     Some(v) => v,
     None => "unknown",
 };
 
 fn usage() -> String {
     format!(
-        "Usage: atc-tower [options]
+        "Usage: aitc-tower [options]
 
 Local dashboard for GitHub Copilot, Claude and Codex CLI sessions.
 
 Options:
   --port N        port to listen on (default {DEFAULT_PORT}, or $PORT)
-  --no-open       do not open the browser (or set $ATC_TOWER_NO_OPEN)
+  --no-open       do not open the browser (or set $AITC_TOWER_NO_OPEN)
   -v, --version   print the version and exit
   -h, --help      show this help
 "
@@ -46,7 +46,7 @@ Options:
 }
 
 fn fatal(msg: &str) -> ! {
-    eprintln!("atc-tower: {msg}");
+    eprintln!("aitc-tower: {msg}");
     std::process::exit(1);
 }
 
@@ -60,7 +60,7 @@ fn parse_args() -> Args {
     let parse_port = |v: &str| v.parse::<u16>().ok().filter(|p| *p > 0).unwrap_or_else(|| fatal(&format!("invalid port {v:?}")));
     let mut a = Args {
         port: std::env::var("PORT").ok().filter(|p| !p.is_empty()).map(|p| parse_port(&p)).unwrap_or(DEFAULT_PORT),
-        no_open: std::env::var_os("ATC_TOWER_NO_OPEN").is_some_and(|v| !v.is_empty()),
+        no_open: std::env::var_os("AITC_TOWER_NO_OPEN").is_some_and(|v| !v.is_empty()),
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -70,7 +70,7 @@ fn parse_args() -> Args {
             "port" => a.port = parse_port(&value.or_else(|| it.next()).unwrap_or_else(|| fatal("flag needs an argument: -port"))),
             "no-open" => a.no_open = value.is_none_or(|v| v != "false"),
             "v" | "version" => {
-                println!("atc-tower {VERSION}");
+                println!("aitc-tower {VERSION}");
                 std::process::exit(0);
             }
             "h" | "help" => {
@@ -95,7 +95,12 @@ async fn main() {
         .await
         .unwrap_or_else(|e| fatal(&format!("cannot listen on port {}: {e}", args.port)));
 
-    let rw = jsonstore::Stores::open().unwrap_or_else(|e| fatal(&format!("cannot open ~/.atc-tower: {e}")));
+    match paths::migrate_legacy_app_dir() {
+        Ok(true) => eprintln!("copied the state of ~/.atc-tower into ~/.aitc-tower"),
+        Ok(false) => {}
+        Err(e) => eprintln!("warning: cannot copy ~/.atc-tower into ~/.aitc-tower: {e}"),
+    }
+    let rw = jsonstore::Stores::open().unwrap_or_else(|e| fatal(&format!("cannot open ~/.aitc-tower: {e}")));
     let st = Arc::new(store::Store::new());
     st.self_check();
     let cfg = config::Config::load();
@@ -152,7 +157,7 @@ async fn main() {
     tokio::task::spawn_blocking(move || warm.warm_prompts());
 
     let url = format!("http://127.0.0.1:{}", args.port);
-    println!("ATC Tower {VERSION} listening on {url}");
+    println!("AiTC Tower {VERSION} listening on {url}");
     if !args.no_open
         && let Err(e) = launch::open_browser(&url) {
             eprintln!("could not open browser: {e}");

@@ -1,4 +1,4 @@
-//! ATC Tower's HTTP/SSE API and the embedded UI.
+//! AiTC Tower's HTTP/SSE API and the embedded UI.
 
 mod launch;
 mod projects;
@@ -105,7 +105,7 @@ fn internal(what: &str, e: impl std::fmt::Display) -> Response {
     err(StatusCode::INTERNAL_SERVER_ERROR, "internal")
 }
 
-/// Maps ATC Tower store errors to the status code conventions.
+/// Maps AiTC Tower store errors to the status code conventions.
 fn store_error(e: jsonstore::Error) -> Response {
     use jsonstore::Error::*;
     match e {

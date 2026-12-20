@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Opens the atc-tower UI in a pywebview window and runs the server inside WSL.
+"""Opens the aitc-tower UI in a pywebview window and runs the server inside WSL.
 
 Requires: pip install pywebview
-Usage:    python atc_tower_win.py [--port 3901] [--distro NAME] [--bin PATH_IN_WSL]
+Usage:    python aitc_tower_win.py [--port 3901] [--distro NAME] [--bin PATH_IN_WSL]
                                   [--server-file LOCAL_LINUX_BINARY] [--keep-server]
 """
 import argparse
@@ -15,9 +15,9 @@ import time
 import traceback
 import urllib.request
 
-PID_FILE = '"$HOME/.atc-tower/server.pid"'
-BIN_DIR = '"$HOME/.atc-tower/bin"'
-LOG_FILE = '"$HOME/.atc-tower/server.log"'
+PID_FILE = '"$HOME/.aitc-tower/server.pid"'
+BIN_DIR = '"$HOME/.aitc-tower/bin"'
+LOG_FILE = '"$HOME/.aitc-tower/server.log"'
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -39,12 +39,12 @@ def install_server(distro, path):
     with open(path, "rb") as f:
         data = f.read()
     digest = hashlib.sha256(data).hexdigest()
-    cur = wsl(distro, f"cat {BIN_DIR}/atc-tower.sha256 2>/dev/null", capture_output=True, text=True)
+    cur = wsl(distro, f"cat {BIN_DIR}/aitc-tower.sha256 2>/dev/null", capture_output=True, text=True)
     if cur.stdout.strip() == digest:
         return
     script = (
-        f"mkdir -p {BIN_DIR} && cat > {BIN_DIR}/atc-tower.new && chmod +x {BIN_DIR}/atc-tower.new"
-        f" && mv -f {BIN_DIR}/atc-tower.new {BIN_DIR}/atc-tower && echo {digest} > {BIN_DIR}/atc-tower.sha256"
+        f"mkdir -p {BIN_DIR} && cat > {BIN_DIR}/aitc-tower.new && chmod +x {BIN_DIR}/aitc-tower.new"
+        f" && mv -f {BIN_DIR}/aitc-tower.new {BIN_DIR}/aitc-tower && echo {digest} > {BIN_DIR}/aitc-tower.sha256"
     )
     wsl(distro, script, input=data, check=True)
 
@@ -56,7 +56,7 @@ def binary_exists(distro, binary):
 def find_local_binary():
     here = os.path.dirname(os.path.abspath(__file__))
     for d in (here, os.path.dirname(here), os.getcwd()):
-        p = os.path.join(d, "atc-tower-linux-amd64")
+        p = os.path.join(d, "aitc-tower-linux-amd64")
         if os.path.isfile(p):
             return p
     return None
@@ -71,10 +71,10 @@ def offer_install(distro):
     root.withdraw()
     root.attributes("-topmost", True)
     try:
-        if not messagebox.askyesno("atc-tower", "The atc-tower server was not found in WSL.\nInstall it now?", parent=root):
+        if not messagebox.askyesno("aitc-tower", "The aitc-tower server was not found in WSL.\nInstall it now?", parent=root):
             return None
         path = find_local_binary() or filedialog.askopenfilename(
-            parent=root, title="Select the linux server binary (atc-tower-linux-amd64)")
+            parent=root, title="Select the linux server binary (aitc-tower-linux-amd64)")
         return path or None
     finally:
         root.destroy()
@@ -89,7 +89,7 @@ def quote(v):
 def start_server(distro, binary, port):
     # setsid -f forks and returns at once; a trailing "&" races with wsl.exe tearing the session down.
     script = (
-        f'mkdir -p "$HOME/.atc-tower" && setsid -f bash -c \'echo $$ > {PID_FILE}; exec "$@"\' _ '
+        f'mkdir -p "$HOME/.aitc-tower" && setsid -f bash -c \'echo $$ > {PID_FILE}; exec "$@"\' _ '
         f"{quote(binary)} --no-open --port {port} >{LOG_FILE} 2>&1 </dev/null"
     )
     wsl(distro, script, check=True)
@@ -105,7 +105,7 @@ def show_error(msg):
         root = tkinter.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
-        messagebox.showerror("atc-tower", msg, parent=root)
+        messagebox.showerror("aitc-tower", msg, parent=root)
         root.destroy()
     except Exception:
         pass
@@ -124,7 +124,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=3901)
     ap.add_argument("--distro", default="")
-    ap.add_argument("--bin", default="atc-tower", help="server binary inside WSL")
+    ap.add_argument("--bin", default="aitc-tower", help="server binary inside WSL")
     ap.add_argument("--server-file", help="local linux server binary to install into WSL (overrides --bin)")
     ap.add_argument("--keep-server", action="store_true", help="leave a server started by this launcher running")
     a = ap.parse_args()
@@ -137,7 +137,7 @@ def main():
         print("server already running, reusing it")
     else:
         binary = a.bin
-        installed = "$HOME/.atc-tower/bin/atc-tower"
+        installed = "$HOME/.aitc-tower/bin/aitc-tower"
         if not a.server_file:
             if binary_exists(a.distro, binary):
                 pass
@@ -146,7 +146,7 @@ def main():
             else:
                 a.server_file = offer_install(a.distro)
                 if not a.server_file:
-                    sys.exit("the atc-tower server is not installed in WSL")
+                    sys.exit("the aitc-tower server is not installed in WSL")
         if a.server_file:
             install_server(a.distro, a.server_file)
             binary = installed
@@ -158,12 +158,12 @@ def main():
         if not alive(url):
             log = server_log(a.distro)
             stop_server(a.distro)
-            sys.exit(f"the server did not become ready in WSL.\n\nServer output (~/.atc-tower/server.log):\n{log}")
+            sys.exit(f"the server did not become ready in WSL.\n\nServer output (~/.aitc-tower/server.log):\n{log}")
 
     webview.settings["ALLOW_DOWNLOADS"] = True
-    webview.create_window("atc-tower", url, width=1400, height=900, text_select=True)
+    webview.create_window("aitc-tower", url, width=1400, height=900, text_select=True)
     # pywebview defaults to private mode, which drops localStorage (UI settings) on every exit.
-    webview.start(private_mode=False, storage_path=os.path.join(os.path.expanduser("~"), ".atc-tower-webview"))
+    webview.start(private_mode=False, storage_path=os.path.join(os.path.expanduser("~"), ".aitc-tower-webview"))
 
     # A server we did not start is never stopped.
     if started and not a.keep_server:

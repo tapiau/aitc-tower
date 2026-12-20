@@ -28,7 +28,7 @@ export const logEvent = (kind, text) => eventLog.add(kind, text);
 const pad = (n) => String(n).padStart(2, '0');
 const clock = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 
-export const isDebug = () => localStorage.getItem('atc-tower-debug') === '1';
+export const isDebug = () => localStorage.getItem('aitc-tower-debug') === '1';
 
 export function initEventLog() {
   const panel = $('#event-log');

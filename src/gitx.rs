@@ -263,18 +263,18 @@ mod tests {
         assert_eq!(g.active_branch(&root).as_deref(), Some("main"));
         assert!(g.project_key("/").is_none() || g.project_key("/") != Some(root.clone()));
         let wt = format!("{root}-wt");
-        g.worktree_add(&root, &wt, "atc-tower/x").unwrap();
+        g.worktree_add(&root, &wt, "aitc-tower/x").unwrap();
         assert_eq!(Git::new().project_key(&wt).as_deref(), Some(root.as_str()));
-        assert!(g.branch_exists(&root, "atc-tower/x") && !g.branch_exists(&root, "nope"));
-        assert!(g.is_ancestor(&root, "atc-tower/x", "HEAD"));
+        assert!(g.branch_exists(&root, "aitc-tower/x") && !g.branch_exists(&root, "nope"));
+        assert!(g.is_ancestor(&root, "aitc-tower/x", "HEAD"));
         let list = g.worktree_list(&root).unwrap();
-        assert!(list.len() == 2 && list[0].path == root && list[1].branch == "atc-tower/x" && !list[1].head.is_empty());
+        assert!(list.len() == 2 && list[0].path == root && list[1].branch == "aitc-tower/x" && !list[1].head.is_empty());
         std::fs::write(format!("{wt}/new.txt"), "x").unwrap();
         assert!(g.status_dirty(&wt).unwrap());
         assert!(g.worktree_remove(&root, &wt, false).is_err());
         g.worktree_remove(&root, &wt, true).unwrap();
-        g.delete_branch(&root, "atc-tower/x", false).unwrap();
-        assert!(!g.branch_exists(&root, "atc-tower/x"));
+        g.delete_branch(&root, "aitc-tower/x", false).unwrap();
+        assert!(!g.branch_exists(&root, "aitc-tower/x"));
     }
 
     #[test]

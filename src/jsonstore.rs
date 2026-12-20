@@ -1,4 +1,4 @@
-//! The JSON stores owned by ATC Tower under ~/.atc-tower.
+//! The JSON stores owned by AiTC Tower under ~/.aitc-tower.
 
 use crate::paths;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -292,7 +292,7 @@ fn purge_keys<T: DeserializeOwned + Serialize>(f: &JsonFile, ids: &[String]) -> 
     ignore_noop(f.update(|m: &mut BTreeMap<String, T>| skip_save(ids.iter().filter(|id| m.remove(*id).is_some()).count())))
 }
 
-/// Front-end preferences (the browser's atc-tower-* localStorage keys), kept
+/// Front-end preferences (the browser's aitc-tower-* localStorage keys), kept
 /// so they survive a cleared browser or webview.
 pub struct UiPrefs(JsonFile);
 
@@ -556,7 +556,7 @@ fn descriptors() -> &'static [Descriptor] {
             }
         };
         let mut v = vec![
-            d("worktrees.root", "path", json!("~/.atc-tower/worktrees"), SCOPE_GLOBAL, "Worktrees root",
+            d("worktrees.root", "path", json!("~/.aitc-tower/worktrees"), SCOPE_GLOBAL, "Worktrees root",
               "Absolute directory where session worktrees are created. A leading ~ is expanded.", vec![], "", "worktrees", Some(Check::Path)),
             d("defaults.agent", "string", json!(""), SCOPE_BOTH, "Default agent",
               "Custom agent preselected for prompts. Empty uses the CLI default.", vec![], "", "sessions", Some(Check::MaxChars(200))),
@@ -898,7 +898,7 @@ pub struct Stores {
 }
 
 impl Stores {
-    /// Creates ~/.atc-tower and opens all stores.
+    /// Creates ~/.aitc-tower and opens all stores.
     pub fn open() -> std::io::Result<Stores> {
         let dir = paths::app_dir();
         std::fs::create_dir_all(&dir)?;
@@ -982,7 +982,7 @@ pub(crate) mod tests {
         // SAFETY: tests that touch HOME hold home_lock.
         unsafe { std::env::set_var("HOME", home.path()) };
         let s = Stores::open().unwrap();
-        let dir = home.path().join(".atc-tower");
+        let dir = home.path().join(".aitc-tower");
         (g, home, s, dir)
     }
 
@@ -1059,7 +1059,7 @@ pub(crate) mod tests {
         assert!(get(&r, "defaults.agent") == "proj" && get(&r, "launchers.vscode") == "cursor");
         assert!(get(&st.resolved(""), "defaults.agent") == "g" && get(&st.resolved("/other"), "defaults.agent") == "g");
         assert_eq!(st.global().values["extra"], json!(1.0));
-        assert_eq!(st.worktrees_root(), format!("{}/.atc-tower/worktrees", h.path().display()));
+        assert_eq!(st.worktrees_root(), format!("{}/.aitc-tower/worktrees", h.path().display()));
         st.patch_project("/p", obj(json!({"defaults": {"agent": null}}))).unwrap();
         assert_eq!(get(&st.resolved("/p"), "defaults.agent"), "g");
         let got = st.put(obj(json!({"launchers": {"vscode": "codium"}}))).unwrap();
@@ -1071,7 +1071,7 @@ pub(crate) mod tests {
         let _g = home_lock();
         let home = tempfile::tempdir().unwrap();
         unsafe { std::env::set_var("HOME", home.path()) };
-        let dir = home.path().join(".atc-tower");
+        let dir = home.path().join(".aitc-tower");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("launchers.json"), r#"{"vscode":"codium"}"#).unwrap();
         let s = Stores::open().unwrap();
@@ -1103,7 +1103,7 @@ pub(crate) mod tests {
             worktree_path: "/w/a".into(),
             session_id: "s1".into(),
             project_key: "/p".into(),
-            branch_name: "atc-tower/s1".into(),
+            branch_name: "aitc-tower/s1".into(),
             created_at: String::new(),
         };
         s.bindings.bind(&b).unwrap();

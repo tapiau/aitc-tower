@@ -13,12 +13,12 @@ const MODES = ['system', 'light', 'dark'];
 const dark = window.matchMedia('(prefers-color-scheme: dark)');
 
 export const getMode = () => {
-  const m = localStorage.getItem('atc-tower-theme');
+  const m = localStorage.getItem('aitc-tower-theme');
   return MODES.includes(m) ? m : 'system';
 };
 
 export const getPalette = () => {
-  const p = localStorage.getItem('atc-tower-palette');
+  const p = localStorage.getItem('aitc-tower-palette');
   return PALETTES.some(([id]) => id === p) ? p : 'default';
 };
 
@@ -30,12 +30,12 @@ export function applyTheme() {
 }
 
 export function setMode(mode) {
-  localStorage.setItem('atc-tower-theme', mode);
+  localStorage.setItem('aitc-tower-theme', mode);
   applyTheme();
 }
 
 export function setPalette(p) {
-  localStorage.setItem('atc-tower-palette', p);
+  localStorage.setItem('aitc-tower-palette', p);
   applyTheme();
 }
 

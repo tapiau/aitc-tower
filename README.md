@@ -1,6 +1,6 @@
-<p align="center"><img src="epgd.svg" alt="ATC Tower logo" width="160"></p>
+<p align="center"><img src="epgd.svg" alt="AiTC Tower logo" width="160"></p>
 
-# ATC Tower
+# AiTC Tower
 
 Local web dashboard for [GitHub Copilot CLI](https://docs.github.com/copilot/concepts/agents/about-copilot-cli), Claude Code and Codex CLI sessions, written in Rust. It reads `~/.copilot` (read-only), lists sessions per project, shows their history, lets you send prompts, open VS Code or a terminal, and manage git worktrees.
 
@@ -18,7 +18,7 @@ The server listens on `127.0.0.1` only and rejects foreign `Host` and `Origin` h
 ```sh
 cargo run --release -- --no-open
 # or
-make build && ./atc-tower-linux-amd64
+make build && ./aitc-tower-linux-amd64
 ```
 
 Open <http://127.0.0.1:3901> (default port).
@@ -26,16 +26,16 @@ Open <http://127.0.0.1:3901> (default port).
 | Option | Env | Meaning |
 |---|---|---|
 | `--port N` | `PORT` | port to listen on (default 3901) |
-| `--no-open` | `ATC_TOWER_NO_OPEN` | do not open the browser |
+| `--no-open` | `AITC_TOWER_NO_OPEN` | do not open the browser |
 | `-v` | | print the version |
 | `-h` | | show the help |
 
-Other env: `ATC_TOWER_TERMINAL` (terminal binary and optional args, default `-e` style).
-ATC Tower keeps its own state (projects, pins, drafts, settings) in JSON files under `~/.atc-tower`; it never writes to `~/.copilot`.
+Other env: `AITC_TOWER_TERMINAL` (terminal binary and optional args, default `-e` style).
+AiTC Tower keeps its own state (projects, pins, drafts, settings) in JSON files under `~/.aitc-tower`; it never writes to `~/.copilot`.
 
 ## Multi-Provider Sessions
 
-ATC Tower shows the sessions of several agent CLIs in one list:
+AiTC Tower shows the sessions of several agent CLIs in one list:
 
 | Provider | History | Active when |
 |----------|---------|-------------|
@@ -48,12 +48,12 @@ session actions (prompt, terminal, editors, worktree, @-mentions). A prompt goes
 the session (`copilot`, `claude -p`, `codex exec`); the terminal button resumes it in that CLI.
 A session with a worktree (**Create worktree**) runs there: prompts, terminal and editors use the
 worktree path. After **Remove worktree** it goes back to its original directory. Copilot saves the
-worktree as its own cwd, so ATC Tower remembers the original in `~/.atc-tower/session-homes.json`
+worktree as its own cwd, so AiTC Tower remembers the original in `~/.aitc-tower/session-homes.json`
 and passes `-C` on the next resume.
-A new session can start in its own worktree (**In new worktree** next to **Start**): ATC Tower
-creates the branch `atc-tower/<random>` (`atc-tower/<name-slug>-<random>` for a named session) and its worktree, runs the CLI there and binds the worktree
+A new session can start in its own worktree (**In new worktree** next to **Start**): AiTC Tower
+creates the branch `aitc-tower/<random>` (`aitc-tower/<name-slug>-<random>` for a named session) and its worktree, runs the CLI there and binds the worktree
 to the session it created. The requested directory becomes the session's home. If no session
-appears, ATC Tower removes the worktree, unless it has changes or commits.
+appears, AiTC Tower removes the worktree, unless it has changes or commits.
 History is read from files, so it shows even when a CLI is not installed; sending needs the CLI on `PATH`.
 
 Differences from Copilot:
@@ -64,12 +64,12 @@ Differences from Copilot:
 - Claude runs with `--permission-mode bypassPermissions`, Codex with
   `--dangerously-bypass-approvals-and-sandbox`, like Copilot's `--allow-all`: nobody is there to approve.
 
-Session metadata of Claude and Codex is cached in `~/.atc-tower/{claude,codex}-sessions-cache.json`
+Session metadata of Claude and Codex is cached in `~/.aitc-tower/{claude,codex}-sessions-cache.json`
 and re-read only for files whose size or mtime changed.
 
 ### Configuration
 
-`~/.atc-tower/config.json` (optional):
+`~/.aitc-tower/config.json` (optional):
 
 ```json
 {
@@ -86,24 +86,24 @@ and re-read only for files whose size or mtime changed.
 ## Docker
 
 ```sh
-docker build -t atc-tower .
+docker build -t aitc-tower .
 docker run --rm --network host \
   -v "$HOME/.copilot:/home/node/.copilot" \
   -v "$HOME/.claude:/home/node/.claude" \
   -v "$HOME/.codex:/home/node/.codex" \
-  -v "$HOME/.atc-tower:/home/node/.atc-tower" \
-  atc-tower
+  -v "$HOME/.aitc-tower:/home/node/.aitc-tower" \
+  aitc-tower
 ```
 
 `--network host` is required because the server binds to `127.0.0.1` (Linux hosts). Mount additional provider directories as needed. The image includes the Copilot CLI; to send prompts from the container, authenticate it (for example pass `-e COPILOT_GITHUB_TOKEN=...`). Opening VS Code, terminals and worktree actions happen on the host and are not available from the container. Use a different port with `-e PORT=...`.
 
 ## Windows launcher (WSL)
 
-`atc-tower-win.exe` opens the UI in a WebView2 window and runs the server inside WSL. The linux server is embedded in the `.exe` and copied to `~/.atc-tower/bin/` in WSL (only when its hash changed). The server is started detached with its pid in `~/.atc-tower/server.pid` and its output in `~/.atc-tower/server.log`; the launcher logs to `%TEMP%\atc-tower-win.log`.
+`aitc-tower-win.exe` opens the UI in a WebView2 window and runs the server inside WSL. The linux server is embedded in the `.exe` and copied to `~/.aitc-tower/bin/` in WSL (only when its hash changed). The server is started detached with its pid in `~/.aitc-tower/server.pid` and its output in `~/.aitc-tower/server.log`; the launcher logs to `%TEMP%\aitc-tower-win.log`.
 
 ```bash
 rustup target add x86_64-pc-windows-gnu   # once; also needs MinGW-w64 (gcc-mingw-w64-x86-64)
-make build-windows                        # writes atc-tower-win.exe (sources in win/)
+make build-windows                        # writes aitc-tower-win.exe (sources in win/)
 ```
 
 Flags: `--port 3901`, `--distro <name>`, `--bin <path in WSL>` (use your own server binary instead of the embedded one), `--keep-server`.
@@ -117,10 +117,10 @@ Flags: `--port 3901`, `--distro <name>`, `--bin <path in WSL>`, `--keep-server`,
 
 ```bash
 pip install pywebview
-python launcher/atc_tower_win.py --server-file atc-tower-linux-amd64
+python launcher/aitc_tower_win.py --server-file aitc-tower-linux-amd64
 ```
 
-`--server-file` is a linux server binary (e.g. `atc-tower-linux-amd64` from `make build`) that is copied into WSL; without it `--bin` (default `atc-tower`) must exist in WSL.
+`--server-file` is a linux server binary (e.g. `aitc-tower-linux-amd64` from `make build`) that is copied into WSL; without it `--bin` (default `aitc-tower`) must exist in WSL.
 
 #### Quick setup (recommended): install the shortcut with a script
 
@@ -138,9 +138,9 @@ python launcher/atc_tower_win.py --server-file atc-tower-linux-amd64
    bin/install-shortcut.sh
    ```
 
-   It creates shortcuts pointing straight at the launcher in your WSL checkout (`\\wsl.localhost\<distro>\...`, nothing is copied, so `git pull` updates it) and creates **desktop** and **Start menu** shortcuts (`pythonw.exe`, no console window). Useful options (see `--help`): `--python PATH` (custom `pythonw.exe`), `--exe PATH` (use `atc-tower-win.exe` instead of Python), `--no-menu`, `--no-desktop`, `--keep-server`. Re-run it if you move the checkout.
+   It creates shortcuts pointing straight at the launcher in your WSL checkout (`\\wsl.localhost\<distro>\...`, nothing is copied, so `git pull` updates it) and creates **desktop** and **Start menu** shortcuts (`pythonw.exe`, no console window). Useful options (see `--help`): `--python PATH` (custom `pythonw.exe`), `--exe PATH` (use `aitc-tower-win.exe` instead of Python), `--no-menu`, `--no-desktop`, `--keep-server`. Re-run it if you move the checkout.
 
-The `atc-tower` server binary must exist in WSL (`--bin`, default `atc-tower` on `PATH`), or be installed by the launcher via `--server-file`. If it is missing and `--server-file` is not given, the launcher asks whether to install it (it uses `atc-tower-linux-amd64` found next to the launcher/in the current directory, otherwise it shows a file picker; build it with `bin/build-linux.sh`).
+The `aitc-tower` server binary must exist in WSL (`--bin`, default `aitc-tower` on `PATH`), or be installed by the launcher via `--server-file`. If it is missing and `--server-file` is not given, the launcher asks whether to install it (it uses `aitc-tower-linux-amd64` found next to the launcher/in the current directory, otherwise it shows a file picker; build it with `bin/build-linux.sh`).
 
 #### Manual setup (what the script does)
 
@@ -150,20 +150,20 @@ Use this if the script cannot be run or you want to customise the shortcut.
 2. Check that the launcher starts (a console window stays open, errors are visible):
 
    ```
-   "C:\Program Files\Python312\python.exe" "\\wsl.localhost\Debian\home\<user>\...\atc-tower\launcher\atc_tower_win.py" --server-file "\\wsl.localhost\Debian\home\<user>\...\atc-tower-linux-amd64"
+   "C:\Program Files\Python312\python.exe" "\\wsl.localhost\Debian\home\<user>\...\aitc-tower\launcher\aitc_tower_win.py" --server-file "\\wsl.localhost\Debian\home\<user>\...\aitc-tower-linux-amd64"
    ```
 
 3. Create a desktop shortcut: right-click the desktop, **New → Shortcut**, and as the location enter the command with `pythonw.exe` (no console window):
 
    ```
-   "C:\Program Files\Python312\pythonw.exe" "\\wsl.localhost\Debian\home\<user>\...\atc-tower\launcher\atc_tower_win.py"
+   "C:\Program Files\Python312\pythonw.exe" "\\wsl.localhost\Debian\home\<user>\...\aitc-tower\launcher\aitc_tower_win.py"
    ```
 
-   Append flags after the script path if needed (e.g. `--server-file "\\wsl.localhost\Debian\...\atc-tower-linux-amd64"`). Name it "atc-tower"; optionally set an icon in the shortcut's properties.
+   Append flags after the script path if needed (e.g. `--server-file "\\wsl.localhost\Debian\...\aitc-tower-linux-amd64"`). Name it "aitc-tower"; optionally set an icon in the shortcut's properties.
 
    Replace `Debian` with your distro name (`wsl -l` lists them) and the path with your checkout location. With `pythonw.exe` errors are invisible; if the window does not appear, run the command from step 2.
 
-Front-end preferences (theme, panel order, widths, filters, visited sessions) are mirrored to `~/.atc-tower/ui-prefs.json`, so they survive clearing the browser or webview storage.
+Front-end preferences (theme, panel order, widths, filters, visited sessions) are mirrored to `~/.aitc-tower/ui-prefs.json`, so they survive clearing the browser or webview storage.
 
 ## Development
 
@@ -175,7 +175,7 @@ make test   # both
 
 The frontend (`web/public`, vanilla JS, shared unchanged with the Go version) is embedded into the binary with `rust-embed`, so rebuild and restart after changing it.
 
-Code map: `src/store.rs` (Copilot SQLite store), `src/provider/` (Copilot, Claude, Codex), `src/jsonstore.rs` (`~/.atc-tower` state), `src/watch.rs` (live events), `src/gitx.rs`, `src/launch.rs` (editors, terminals, restart), `src/cli.rs` (Copilot CLI), `src/api/` (axum routes). Specs live in `doc/todo/`, plans in `doc/done/`.
+Code map: `src/store.rs` (Copilot SQLite store), `src/provider/` (Copilot, Claude, Codex), `src/jsonstore.rs` (`~/.aitc-tower` state), `src/watch.rs` (live events), `src/gitx.rs`, `src/launch.rs` (editors, terminals, restart), `src/cli.rs` (Copilot CLI), `src/api/` (axum routes). Specs live in `doc/todo/`, plans in `doc/done/`.
 
 ## UI tips
 

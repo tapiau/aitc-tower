@@ -3,6 +3,17 @@
 version = 4
 
 [[package]]
+name = "aitc-tower-win"
+version = "0.1.0"
+dependencies = [
+ "sha2 0.10.9",
+ "tao",
+ "windows-sys 0.61.2",
+ "winresource",
+ "wry",
+]
+
+[[package]]
 name = "async-channel"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -12,17 +23,6 @@ dependencies = [
  "event-listener-strategy",
  "futures-core",
  "pin-project-lite",
-]
-
-[[package]]
-name = "atc-tower-win"
-version = "0.1.0"
-dependencies = [
- "sha2 0.10.9",
- "tao",
- "windows-sys 0.61.2",
- "winresource",
- "wry",
 ]
 
 [[package]]

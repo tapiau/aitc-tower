@@ -30,7 +30,7 @@ function readJSON(key, fallback) {
 const DEFAULT_RUN = { model: '', reasoningEffort: '', mode: '', disabledMcpServers: [] };
 
 export const state = {
-  run: { ...DEFAULT_RUN, ...readJSON('atc-tower-run-options', {}) },
+  run: { ...DEFAULT_RUN, ...readJSON('aitc-tower-run-options', {}) },
   copilot: { models: [], efforts: [], modes: [], mcpServers: [] },
   stats: null,
   projects: [],
@@ -41,9 +41,9 @@ export const state = {
   pins: new Set(),
   searchAvailable: false,
   contentResults: null, // Map id -> search card (with snippet) or null
-  filters: { ...DEFAULT_FILTERS, ...readJSON('atc-tower-filters', {}) },
-  seen: readJSON('atc-tower-seen-turns', {}),
-  selectedId: localStorage.getItem('atc-tower-selected') || null,
+  filters: { ...DEFAULT_FILTERS, ...readJSON('aitc-tower-filters', {}) },
+  seen: readJSON('aitc-tower-seen-turns', {}),
+  selectedId: localStorage.getItem('aitc-tower-selected') || null,
   detail: null,
   detailAbort: null,
   streaming: new Map(), // sessionId (or new-<ms>) -> cwd
@@ -52,11 +52,11 @@ export const state = {
   dragging: false,
 };
 
-export const saveFilters = () => localStorage.setItem('atc-tower-filters', JSON.stringify(state.filters));
-export const saveRun = () => localStorage.setItem('atc-tower-run-options', JSON.stringify(state.run));
-export const saveSeen = () => localStorage.setItem('atc-tower-seen-turns', JSON.stringify(state.seen));
+export const saveFilters = () => localStorage.setItem('aitc-tower-filters', JSON.stringify(state.filters));
+export const saveRun = () => localStorage.setItem('aitc-tower-run-options', JSON.stringify(state.run));
+export const saveSeen = () => localStorage.setItem('aitc-tower-seen-turns', JSON.stringify(state.seen));
 export function saveSelected() {
-  if (state.selectedId) localStorage.setItem('atc-tower-selected', state.selectedId);
+  if (state.selectedId) localStorage.setItem('aitc-tower-selected', state.selectedId);
 }
 
 export const projectKey = (p) => p.project_key || p.main_repo_path;

@@ -1,10 +1,10 @@
 .DEFAULT_GOAL := help
 .PHONY: help build build-linux-arm64 build-windows install test clean
 
-LINUX_AMD64 := atc-tower-linux-amd64
-LINUX_ARM64 := atc-tower-linux-arm64
-WINDOWS := atc-tower-win.exe
-INSTALL_DIR := $(HOME)/.atc-tower/bin
+LINUX_AMD64 := aitc-tower-linux-amd64
+LINUX_ARM64 := aitc-tower-linux-arm64
+WINDOWS := aitc-tower-win.exe
+INSTALL_DIR := $(HOME)/.aitc-tower/bin
 
 help: ## Show this help
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/'
@@ -20,9 +20,9 @@ build-windows: ## Build $(WINDOWS) with the embedded server (bin/build-windows.s
 
 install: build ## Install the linux server into $(INSTALL_DIR) (as the Windows launcher does)
 	mkdir -p $(INSTALL_DIR)
-	cp $(LINUX_AMD64) $(INSTALL_DIR)/atc-tower.new
-	mv -f $(INSTALL_DIR)/atc-tower.new $(INSTALL_DIR)/atc-tower
-	sha256sum $(LINUX_AMD64) | cut -d' ' -f1 > $(INSTALL_DIR)/atc-tower.sha256
+	cp $(LINUX_AMD64) $(INSTALL_DIR)/aitc-tower.new
+	mv -f $(INSTALL_DIR)/aitc-tower.new $(INSTALL_DIR)/aitc-tower
+	sha256sum $(LINUX_AMD64) | cut -d' ' -f1 > $(INSTALL_DIR)/aitc-tower.sha256
 
 test: ## Run the Rust and frontend tests
 	cargo test

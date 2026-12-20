@@ -238,12 +238,12 @@ mod tests {
     // step with ~/.claude/projects/*/*.jsonl.
     pub const FIXTURE: &str = r#"{"type":"permission-mode","permissionMode":"auto","sessionId":"s1"}
 {"type":"file-history-snapshot","messageId":"m0","snapshot":{"trackedFileBackups":{}}}
-{"type":"user","message":{"role":"user","content":"start the app"},"timestamp":"2026-12-19T13:44:42.191Z","cwd":"/work/atc-tower","gitBranch":"main","sessionId":"s1"}
-{"type":"attachment","attachment":{"type":"skill_listing"},"timestamp":"2026-12-19T13:44:43.000Z","cwd":"/work/atc-tower","sessionId":"s1"}
-{"type":"assistant","message":{"role":"assistant","content":[{"type":"thinking","thinking":""},{"type":"tool_use","id":"t1","name":"Bash","input":{}}]},"timestamp":"2026-12-19T13:44:50.000Z","cwd":"/work/atc-tower","sessionId":"s1"}
-{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]},"timestamp":"2026-12-19T13:44:51.000Z","cwd":"/work/atc-tower","sessionId":"s1"}
-{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Fixed."},{"type":"text","text":"Restart it."}]},"timestamp":"2026-12-19T13:45:00.000Z","cwd":"/work/atc-tower","sessionId":"s1"}
-{"type":"system","subtype":"turn_duration","timestamp":"2026-12-19T13:45:01.000Z","cwd":"/work/atc-tower","sessionId":"s1"}
+{"type":"user","message":{"role":"user","content":"start the app"},"timestamp":"2026-12-19T13:44:42.191Z","cwd":"/work/aitc-tower","gitBranch":"main","sessionId":"s1"}
+{"type":"attachment","attachment":{"type":"skill_listing"},"timestamp":"2026-12-19T13:44:43.000Z","cwd":"/work/aitc-tower","sessionId":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"thinking","thinking":""},{"type":"tool_use","id":"t1","name":"Bash","input":{}}]},"timestamp":"2026-12-19T13:44:50.000Z","cwd":"/work/aitc-tower","sessionId":"s1"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]},"timestamp":"2026-12-19T13:44:51.000Z","cwd":"/work/aitc-tower","sessionId":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Fixed."},{"type":"text","text":"Restart it."}]},"timestamp":"2026-12-19T13:45:00.000Z","cwd":"/work/aitc-tower","sessionId":"s1"}
+{"type":"system","subtype":"turn_duration","timestamp":"2026-12-19T13:45:01.000Z","cwd":"/work/aitc-tower","sessionId":"s1"}
 {"type":"ai-title","aiTitle":"First title","sessionId":"s1"}
 {"type":"ai-title","aiTitle":"Start app","sessionId":"s1"}
 not json
@@ -266,7 +266,7 @@ not json
     #[test]
     fn list_sessions_real_format() {
         let d = tempfile::tempdir().unwrap();
-        write_session(d.path(), "-work-atc-tower", "s1", FIXTURE);
+        write_session(d.path(), "-work-aitc-tower", "s1", FIXTURE);
         let p = provider(d.path());
         let list = p.list_sessions("", 10, 0).unwrap();
         assert_eq!(list.len(), 1);
@@ -274,7 +274,7 @@ not json
             id: "s1".into(),
             provider: "claude".into(),
             name: "Start app".into(),
-            cwd: "/work/atc-tower".into(),
+            cwd: "/work/aitc-tower".into(),
             summary: Some("start the app".into()),
             created_at: "2026-12-19T13:44:42Z".into(),
             updated_at: "2026-12-19T13:45:00Z".into(),
@@ -287,7 +287,7 @@ not json
         assert_eq!(turns.len(), 2);
         assert!(turns[0].role == "user" && turns[0].content == "start the app" && turns[0].timestamp == "2026-12-19T13:44:42Z");
         assert!(turns[1].role == "assistant" && turns[1].content == "Fixed.\nRestart it." && turns[1].index == 1);
-        assert_eq!(p.get_session("s1").unwrap().cwd, "/work/atc-tower");
+        assert_eq!(p.get_session("s1").unwrap().cwd, "/work/aitc-tower");
     }
 
     #[test]
@@ -335,7 +335,7 @@ not json
         assert_eq!(p.get_session("s1").unwrap().turn_count, 2);
         let path = d.path().join("-w/s1.jsonl");
         let mtime = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_797_692_400); // 2026-12-19T15:00:00Z
-        write_session(d.path(), "-w", "s1", &(FIXTURE.to_string() + &line("user", "2026-12-19T15:00:00Z", "/work/atc-tower", json!("again"))));
+        write_session(d.path(), "-w", "s1", &(FIXTURE.to_string() + &line("user", "2026-12-19T15:00:00Z", "/work/aitc-tower", json!("again"))));
         std::fs::File::options().write(true).open(&path).unwrap().set_modified(mtime).unwrap();
         let s = p.get_session("s1").unwrap();
         assert!(s.turn_count == 3 && s.updated_at == "2026-12-19T15:00:00Z", "{s:?}");
@@ -352,7 +352,7 @@ not json
     #[test]
     fn prompt_command() {
         let d = tempfile::tempdir().unwrap();
-        write_session(d.path(), "-work-atc-tower", "s1", FIXTURE);
+        write_session(d.path(), "-work-aitc-tower", "s1", FIXTURE);
         let p = provider(d.path());
         let o = |sid: &str, prompt: &str| cli::Options { session_id: sid.into(), prompt: prompt.into(), ..Default::default() };
         let got = p.prompt_command(&cli::Options { effort: "high".into(), ..o("s1", "-fix it") }).unwrap();
@@ -361,7 +361,7 @@ not json
             args: ["-p", "--output-format", "stream-json", "--verbose", "--resume", "s1", "--permission-mode", "bypassPermissions", "--effort", "high"]
                 .map(String::from)
                 .to_vec(),
-            dir: "/work/atc-tower".into(),
+            dir: "/work/aitc-tower".into(),
             stdin: "-fix it".into(),
         };
         assert_eq!(got, want);

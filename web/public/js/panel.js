@@ -1,7 +1,7 @@
 import { $ } from './dom.js';
 import { applyLayout } from './layout.js';
 
-const WIDTH_KEY = 'atc-tower-panel-width';
+const WIDTH_KEY = 'aitc-tower-panel-width';
 const MIN = 300;
 const MAX_RATIO = 0.7;
 
@@ -18,8 +18,8 @@ export function expandPanel() {
 }
 
 const PANELS = {
-  sidebar: { cssVar: '--sidebar-w', key: 'atc-tower-sidebar-width', min: 160 },
-  main: { cssVar: '--list-w', key: 'atc-tower-list-width', min: 260 },
+  sidebar: { cssVar: '--sidebar-w', key: 'aitc-tower-sidebar-width', min: 160 },
+  main: { cssVar: '--list-w', key: 'aitc-tower-list-width', min: 260 },
   detail: { cssVar: '--detail-w', key: WIDTH_KEY, min: MIN },
 };
 

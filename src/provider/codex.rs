@@ -228,10 +228,10 @@ mod tests {
     use super::*;
     use std::time::{Duration, UNIX_EPOCH};
 
-    const FIXTURE: &str = r##"{"timestamp":"2026-12-19T14:09:47.199Z","ordinal":0,"type":"session_meta","payload":{"session_id":"01a2","id":"01a2","timestamp":"2026-12-19T14:09:08.955Z","cwd":"/work/atc-tower","originator":"codex-tui","base_instructions":{"text":"You are Codex"},"git":{"branch":"main"}}}
+    const FIXTURE: &str = r##"{"timestamp":"2026-12-19T14:09:47.199Z","ordinal":0,"type":"session_meta","payload":{"session_id":"01a2","id":"01a2","timestamp":"2026-12-19T14:09:08.955Z","cwd":"/work/aitc-tower","originator":"codex-tui","base_instructions":{"text":"You are Codex"},"git":{"branch":"main"}}}
 {"timestamp":"2026-12-19T14:09:47.300Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"You are Codex, an agent"}]}}
-{"timestamp":"2026-12-19T14:09:47.400Z","type":"turn_context","payload":{"turn_id":"t1","cwd":"/work/atc-tower","model":"gpt"}}
-{"timestamp":"2026-12-19T14:09:47.500Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"# AGENTS.md instructions for /work/atc-tower\n..."},{"type":"input_text","text":"<environment_context>\n  <cwd>/work/atc-tower</cwd>\n</environment_context>"}]}}
+{"timestamp":"2026-12-19T14:09:47.400Z","type":"turn_context","payload":{"turn_id":"t1","cwd":"/work/aitc-tower","model":"gpt"}}
+{"timestamp":"2026-12-19T14:09:47.500Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"# AGENTS.md instructions for /work/aitc-tower\n..."},{"type":"input_text","text":"<environment_context>\n  <cwd>/work/aitc-tower</cwd>\n</environment_context>"}]}}
 {"timestamp":"2026-12-19T14:09:48.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"fix the build"}]}}
 {"timestamp":"2026-12-19T14:09:49.000Z","type":"response_item","payload":{"type":"reasoning","summary":[],"encrypted_content":"x"}}
 {"timestamp":"2026-12-19T14:09:49.500Z","type":"response_item","payload":{"type":"custom_tool_call","name":"shell","input":"say \"message\""}}
@@ -266,7 +266,7 @@ not json"##;
             let p = CodexProvider::with_dir(d.path().into(), None);
             let s = p.get_session("rollout-a").unwrap();
             assert_eq!(s.summary.as_deref(), Some("fix the build"));
-            assert!(s.name == "fix the build" && s.cwd == "/work/atc-tower" && s.created_at == "2026-12-19T14:09:08Z");
+            assert!(s.name == "fix the build" && s.cwd == "/work/aitc-tower" && s.created_at == "2026-12-19T14:09:08Z");
             assert!(s.updated_at == "2026-12-19T10:10:00Z" && s.turn_count == 2 && s.status == "inactive", "{s:?}");
             let turns = p.get_turns("rollout-a", 0, 0).unwrap();
             let t = |i, r: &str, c: &str, ts: &str| Turn { index: i, role: r.into(), content: c.into(), timestamp: ts.into() };
@@ -313,7 +313,7 @@ not json"##;
         std::fs::write(&path, vec![0u8; size as usize]).unwrap();
         std::fs::File::options().write(true).open(&path).unwrap().set_modified(at(0)).unwrap();
         let s = CodexProvider::with_dir(d.path().into(), Some(cache.clone())).get_session("rollout-z").unwrap();
-        assert!(s.turn_count == 2 && s.cwd == "/work/atc-tower");
+        assert!(s.turn_count == 2 && s.cwd == "/work/aitc-tower");
         for bad in ["{broken", r#"{"version":0,"files":{}}"#] {
             std::fs::write(&cache, bad).unwrap();
             if let Ok(s) = CodexProvider::with_dir(d.path().into(), Some(cache.clone())).get_session("rollout-z") {
@@ -334,10 +334,10 @@ not json"##;
         let o = |sid: &str, prompt: &str| cli::Options { session_id: sid.into(), prompt: prompt.into(), ..Default::default() };
         let flags: Vec<String> = FLAGS.iter().map(|s| s.to_string()).collect();
         let got = p.prompt_command(&cli::Options { model: "x".into(), ..o(id, "-fix it") }).unwrap();
-        let mut args: Vec<String> = ["exec", "-C", "/work/atc-tower", "resume"].map(String::from).to_vec();
+        let mut args: Vec<String> = ["exec", "-C", "/work/aitc-tower", "resume"].map(String::from).to_vec();
         args.extend(flags.clone());
         args.extend(["01a28ea2-9350-7c70-8623-b2835baca30a".into(), "-".into()]);
-        assert_eq!(got, cli::Command { bin: "codex".into(), args, dir: "/work/atc-tower".into(), stdin: "-fix it".into() });
+        assert_eq!(got, cli::Command { bin: "codex".into(), args, dir: "/work/aitc-tower".into(), stdin: "-fix it".into() });
         let got = p.prompt_command(&cli::Options { cwd: "/wt".into(), ..o(id, "x") }).unwrap();
         assert!(got.dir == "/wt" && got.args[2] == "/wt");
         let got = p.prompt_command(&cli::Options { cwd: "/new".into(), ..o("", "hi") }).unwrap();

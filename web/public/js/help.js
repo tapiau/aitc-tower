@@ -27,7 +27,7 @@ const FEATURES = [
   ['Sessions', 'Copilot, Claude and Codex sessions in one list. Filter by text, status or PR/issue, sort them and pin (📌) the ones you need. “Search content” does a full-text search of Copilot history. A coloured left edge marks a session with replies you did not read.'],
   ['New session', '“+ New Session” starts a CLI in a folder with an optional name and agent. Tick “In new worktree” to run it in a new git worktree on its own branch (named after the session when you give a name). Settings → General and the backend tabs set the first prompt.'],
   ['Session detail', 'Shows the history and checkpoints. ⬇ .md saves an agent reply as Markdown. Use the buttons to open the session in a terminal or editor and to create or remove a git worktree; while it exists, prompts, the terminal and editors run in it. Drag the panel edge to resize it, or double-click it to collapse.'],
-  ['Run options', 'Agent, model, reasoning effort, mode and MCP servers apply to every prompt and new session. ATC Tower hides the options that a CLI does not support.'],
+  ['Run options', 'Agent, model, reasoning effort, mode and MCP servers apply to every prompt and new session. AiTC Tower hides the options that a CLI does not support.'],
   ['Replies', '💬 lists the latest answers in the sessions you visited, so you can follow several agents at the same time.'],
 ];
 

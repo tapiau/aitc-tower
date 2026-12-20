@@ -66,12 +66,12 @@ impl Server {
         json!({"bound": true, "worktreePath": b.worktree_path, "branchName": b.branch_name, "dirty": dirty, "canDeleteBranch": can})
     }
 
-    /// Plans the worktree <root>/<project>/<prefix> on branch atc-tower/<prefix>
+    /// Plans the worktree <root>/<project>/<prefix> on branch aitc-tower/<prefix>
     /// for the repository of cwd.
     pub fn new_worktree(&self, cwd: &str, prefix: &str) -> Option<Binding> {
         let key = self.git.project_key(cwd).filter(|_| !prefix.is_empty())?;
         let path = format!("{}/{}/{prefix}", self.rw.settings.worktrees_root(), sanitize_project_name(&key));
-        Some(Binding { worktree_path: paths::clean(&path), project_key: key, branch_name: format!("atc-tower/{prefix}"), ..Default::default() })
+        Some(Binding { worktree_path: paths::clean(&path), project_key: key, branch_name: format!("aitc-tower/{prefix}"), ..Default::default() })
     }
 
     /// Creates the branch and worktree; on failure returns the error reply.

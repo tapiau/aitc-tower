@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: install-shortcut.sh [OPTIONS]
 #
-# Creates an atc-tower shortcut on the Windows desktop (and Start menu) from WSL.
+# Creates an aitc-tower shortcut on the Windows desktop (and Start menu) from WSL.
 #
 # Creates .lnk files through powershell.exe that point directly at the launcher
 # in this checkout (via its \\wsl.localhost\<distro>\... path, nothing is copied,
@@ -12,7 +12,7 @@
 #   -h, --help         Show this help message
 #   --python PATH      Windows path to pythonw.exe (default: auto-detected, then
 #                      C:\Program Files\Python312\pythonw.exe)
-#   --exe PATH         Use a built atc-tower-win.exe (WSL path) instead of Python
+#   --exe PATH         Use a built aitc-tower-win.exe (WSL path) instead of Python
 #   --no-menu          Do not create the Start menu shortcut
 #   --no-desktop       Do not create the desktop shortcut
 #   --keep-server      Pass --keep-server to the launcher
@@ -20,7 +20,7 @@
 # EXAMPLES:
 #   install-shortcut.sh
 #   install-shortcut.sh --python 'C:\Python313\pythonw.exe'
-#   install-shortcut.sh --exe ./atc-tower-win.exe --no-menu
+#   install-shortcut.sh --exe ./aitc-tower-win.exe --no-menu
 #
 # NOTES:
 #   - Re-running overwrites the shortcuts. Moving the checkout requires re-running it.
@@ -58,12 +58,12 @@ else
     [ -n "$python" ] || python='C:\Program Files\Python312\pythonw.exe'
   fi
   target="$python"
-  args="\"$(wslpath -w "$root/launcher/atc_tower_win.py")\"$extra"
+  args="\"$(wslpath -w "$root/launcher/aitc_tower_win.py")\"$extra"
 fi
 workdir="$(ps '[Environment]::GetFolderPath("UserProfile")')"
 
 make_lnk() { # $1 = folder special name
-  ps "\$d=[Environment]::GetFolderPath('$1'); \$s=(New-Object -ComObject WScript.Shell).CreateShortcut(\"\$d\\atc-tower.lnk\"); \$s.TargetPath='${target//\'/\'\'}'; \$s.Arguments='${args//\'/\'\'}'; \$s.WorkingDirectory='${workdir//\'/\'\'}'; \$s.Description='atc-tower'; \$s.Save(); \"\$d\\atc-tower.lnk\""
+  ps "\$d=[Environment]::GetFolderPath('$1'); \$s=(New-Object -ComObject WScript.Shell).CreateShortcut(\"\$d\\aitc-tower.lnk\"); \$s.TargetPath='${target//\'/\'\'}'; \$s.Arguments='${args//\'/\'\'}'; \$s.WorkingDirectory='${workdir//\'/\'\'}'; \$s.Description='aitc-tower'; \$s.Save(); \"\$d\\aitc-tower.lnk\""
 }
 
 [ "$desktop" = 1 ] && echo "created $(make_lnk Desktop)"

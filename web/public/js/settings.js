@@ -147,7 +147,7 @@ function providerPanel(p, fields) {
       { class: 'card' },
       h('h2', null, 'New session prompt'),
       ...fields,
-      h('div', { class: 'field' }, h('label', null, 'Preview'), preview, h('div', { class: 'muted help' }, `What ATC Tower sends as the first ${title(p.name)} prompt (global settings, without project overrides).`)),
+      h('div', { class: 'field' }, h('label', null, 'Preview'), preview, h('div', { class: 'muted help' }, `What AiTC Tower sends as the first ${title(p.name)} prompt (global settings, without project overrides).`)),
     ),
   );
   return { panel, preview };
@@ -371,8 +371,8 @@ function initAppearance() {
   layout.value = getLayout();
   layout.addEventListener('change', () => setLayout(layout.value));
   const debug = $('#debug-toggle');
-  debug.checked = localStorage.getItem('atc-tower-debug') === '1';
-  debug.addEventListener('change', () => (debug.checked ? localStorage.setItem('atc-tower-debug', '1') : localStorage.removeItem('atc-tower-debug')));
+  debug.checked = localStorage.getItem('aitc-tower-debug') === '1';
+  debug.addEventListener('change', () => (debug.checked ? localStorage.setItem('aitc-tower-debug', '1') : localStorage.removeItem('aitc-tower-debug')));
 }
 
 async function main() {

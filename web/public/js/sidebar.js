@@ -9,7 +9,7 @@ let dragKey = null;
 let dirty = false;
 
 // Folders form a tree stored as {tree:[{t:'f',id,name,collapsed,children:[...]},{t:'p',path}]} (mirrored by prefs.js).
-const GROUPS_KEY = 'atc-tower-groups';
+const GROUPS_KEY = 'aitc-tower-groups';
 const keyOf = (n) => (n.t === 'f' ? `f:${n.id}` : `p:${n.path}`);
 
 function loadTree() {

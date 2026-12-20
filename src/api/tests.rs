@@ -383,7 +383,7 @@ async fn codex_session_list_and_detail() {
     assert!(list[0]["provider"] == "codex" && list[0]["cwd"] == r.to_string() && list[0]["name"] == "hi", "{list}");
     let d = call(&s, "GET", "/api/sessions/rollout-x").await;
     assert!(d["provider"] == "codex" && d["chronology"][0]["user_message"] == "hi" && d["chronology"][0]["assistant_response"] == "hello", "{d}");
-    assert!(env.home().join(".atc-tower/codex-sessions-cache.json").exists(), "disk cache not written");
+    assert!(env.home().join(".aitc-tower/codex-sessions-cache.json").exists(), "disk cache not written");
 }
 
 // --- providers_test.go ---
@@ -512,7 +512,7 @@ async fn send_new_session_in_worktree() {
              printf '{{\"bin\":\"claude\",\"pwd\":\"%s\"}}\\n' \"$(pwd)\"\n"
         ),
     );
-    let root = env.home().join(".atc-tower/worktrees").display().to_string();
+    let root = env.home().join(".aitc-tower/worktrees").display().to_string();
     let r = repo.display();
 
     let (code, out) =
@@ -520,14 +520,14 @@ async fn send_new_session_in_worktree() {
     let b = s.rw.bindings.by_session(ID).unwrap_or_else(|| panic!("not bound: {code} {out}"));
     assert!(code == StatusCode::OK && b.worktree_path.starts_with(&root), "{b:?}");
     assert!(out.contains(r#""type":"worktree""#) && out.contains(&format!(r#""pwd":"{}""#, b.worktree_path)), "{out}");
-    assert!(regex::Regex::new(r"^atc-tower/fix-login-bug-[0-9a-f]{8}$").unwrap().is_match(&b.branch_name), "branch {}", b.branch_name);
+    assert!(regex::Regex::new(r"^aitc-tower/fix-login-bug-[0-9a-f]{8}$").unwrap().is_match(&b.branch_name), "branch {}", b.branch_name);
     assert_eq!(s.rw.session_homes.get().get(ID).map(String::as_str), Some(&*r.to_string()));
 
     // The fake copilot creates no session: its worktree and branch go away.
     let (code, out) = request(&s, "POST", "/api/sessions/send", &format!(r#"{{"prompt":"x","cwd":"{r}","worktree":true}}"#)).await;
     assert_eq!(code, StatusCode::OK, "{out}");
     assert_eq!(git(&["worktree", "list"]).lines().count(), 2, "main + the bound worktree");
-    assert_eq!(git(&["branch", "--list", "atc-tower/*"]).lines().count(), 1);
+    assert_eq!(git(&["branch", "--list", "aitc-tower/*"]).lines().count(), 1);
 
     let (code, _) = request(&s, "POST", "/api/sessions/send", &format!(r#"{{"prompt":"x","cwd":"{}","worktree":true}}"#, tmpdir().display())).await;
     assert_eq!(code, StatusCode::BAD_REQUEST, "non-git cwd");

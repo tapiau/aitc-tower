@@ -2,7 +2,7 @@ import { api, get } from './api.js';
 import { h, modal, toast } from './dom.js';
 import { timeAgo } from './util.js';
 
-const GROUPS_KEY = 'atc-tower-groups';
+const GROUPS_KEY = 'aitc-tower-groups';
 
 // Adds the paths to the saved folder tree, nesting them in folders named after their directories
 // relative to the deepest directory shared by all of them. Existing folders with the same name are reused.

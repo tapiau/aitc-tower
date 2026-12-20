@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::LazyLock;
 
-pub const ENV_RESTART_DELAY_MS: &str = "ATC_TOWER_RESTART_DELAY_MS";
-pub const ENV_RESTART_PORT: &str = "ATC_TOWER_RESTART_PORT";
+pub const ENV_RESTART_DELAY_MS: &str = "AITC_TOWER_RESTART_DELAY_MS";
+pub const ENV_RESTART_PORT: &str = "AITC_TOWER_RESTART_PORT";
 const DBUS: &str = "DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null";
 const EDITORS: &[&str] = &["code", "code-insiders", "cursor", "codium"];
 
@@ -121,7 +121,7 @@ pub fn restart(port: u16) -> std::io::Result<()> {
     let exe = std::env::current_exe()?;
     let args: Vec<String> = std::env::args().skip(1).collect();
     let port = port.to_string();
-    spawn(&exe.to_string_lossy(), &args, &[("ATC_TOWER_NO_OPEN", "1"), (ENV_RESTART_DELAY_MS, "1000"), (ENV_RESTART_PORT, &port)])
+    spawn(&exe.to_string_lossy(), &args, &[("AITC_TOWER_NO_OPEN", "1"), (ENV_RESTART_DELAY_MS, "1000"), (ENV_RESTART_PORT, &port)])
 }
 
 /// Sleeps for the delay requested by restart, if any.
@@ -408,7 +408,7 @@ fn terminal_wsl(cwd: &str, argv: &[String]) -> TerminalResult {
 fn terminal_linux(cwd: &str, argv: &[String]) -> TerminalResult {
     let script = posix_command(cwd, argv, true);
     let mut cands: Vec<(String, Vec<String>)> = vec![];
-    let over: Vec<String> = std::env::var("ATC_TOWER_TERMINAL").unwrap_or_default().split_whitespace().map(String::from).collect();
+    let over: Vec<String> = std::env::var("AITC_TOWER_TERMINAL").unwrap_or_default().split_whitespace().map(String::from).collect();
     if let Some((bin, rest)) = over.split_first() {
         let args = if rest.is_empty() { vec!["-e".to_string()] } else { rest.to_vec() };
         cands.push((bin.clone(), args));
@@ -423,7 +423,7 @@ fn terminal_linux(cwd: &str, argv: &[String]) -> TerminalResult {
             return TerminalResult::opened(&crate::paths::base(&bin));
         }
     }
-    TerminalResult { hint: "install gnome-terminal/konsole or set ATC_TOWER_TERMINAL".into(), ..TerminalResult::err("no-terminal-found") }
+    TerminalResult { hint: "install gnome-terminal/konsole or set AITC_TOWER_TERMINAL".into(), ..TerminalResult::err("no-terminal-found") }
 }
 
 fn terminal_darwin(cwd: &str, argv: &[String]) -> TerminalResult {
@@ -616,17 +616,17 @@ mod tests {
         found(&["gnome-terminal"]);
         let d = tempfile::tempdir().unwrap();
         let cwd = d.path().to_str().unwrap();
-        // SAFETY: only this test reads ATC_TOWER_TERMINAL.
-        unsafe { std::env::set_var("ATC_TOWER_TERMINAL", "") };
+        // SAFETY: only this test reads AITC_TOWER_TERMINAL.
+        unsafe { std::env::set_var("AITC_TOWER_TERMINAL", "") };
         let r = terminal_linux(cwd, &strs(&["copilot", "--resume=id'; rm -rf /"]));
         assert!(r.ok && r.bin == "gnome-terminal");
         let want = format!("cd {} && {DBUS} 'copilot' '--resume=id'\\''; rm -rf /'", sh_quote(cwd));
         assert_eq!(spawned()[0].1, strs(&["--", "sh", "-c", &want]));
-        unsafe { std::env::set_var("ATC_TOWER_TERMINAL", "xterm") };
+        unsafe { std::env::set_var("AITC_TOWER_TERMINAL", "xterm") };
         found(&["xterm"]);
         assert_eq!(terminal_linux(cwd, &strs(&["x"])).bin, "xterm");
         found(&[]);
-        unsafe { std::env::set_var("ATC_TOWER_TERMINAL", "") };
+        unsafe { std::env::set_var("AITC_TOWER_TERMINAL", "") };
         assert_eq!(terminal_linux(cwd, &strs(&["x"])).error, "no-terminal-found");
     }
 

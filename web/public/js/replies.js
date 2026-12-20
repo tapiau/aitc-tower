@@ -3,7 +3,7 @@ import { state, bus, projectKey } from './state.js';
 import { timeAgo, basename } from './util.js';
 import { sessionName, recordVisit } from './logic.js';
 
-const KEY = 'atc-tower-visited';
+const KEY = 'aitc-tower-visited';
 
 const load = () => {
   try {

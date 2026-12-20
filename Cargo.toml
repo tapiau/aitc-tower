@@ -1,12 +1,12 @@
 [package]
-name = "atc-tower"
+name = "aitc-tower"
 version = "0.1.0"
 edition = "2024"
 description = "Local web dashboard for Copilot, Claude and Codex CLI sessions"
 publish = false
 
 [[bin]]
-name = "atc-tower"
+name = "aitc-tower"
 path = "src/main.rs"
 
 [dependencies]

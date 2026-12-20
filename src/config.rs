@@ -1,4 +1,4 @@
-//! ~/.atc-tower/config.json: which providers are enabled and which is the default.
+//! ~/.aitc-tower/config.json: which providers are enabled and which is the default.
 
 use serde::Deserialize;
 

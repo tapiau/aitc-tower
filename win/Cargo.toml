@@ -1,11 +1,11 @@
 [package]
-name = "atc-tower-win"
+name = "aitc-tower-win"
 version = "0.1.0"
 edition = "2024"
-description = "Opens the ATC Tower UI in a WebView2 window and runs the server inside WSL"
+description = "Opens the AiTC Tower UI in a WebView2 window and runs the server inside WSL"
 
 [[bin]]
-name = "atc-tower-win"
+name = "aitc-tower-win"
 path = "src/main.rs"
 
 [target.'cfg(windows)'.dependencies]

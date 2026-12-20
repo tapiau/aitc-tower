@@ -1,4 +1,4 @@
-const KEY = 'atc-tower-layout';
+const KEY = 'aitc-tower-layout';
 const NAMES = { sidebar: 'Projects', main: 'Session list', detail: 'Session' };
 const PANELS = Object.keys(NAMES);
 

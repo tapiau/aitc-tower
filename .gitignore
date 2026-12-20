@@ -1,6 +1,6 @@
 /target
 *.exe
-/atc-tower
-/atc-tower-linux-*
-/atc-tower-darwin-*
+/aitc-tower
+/aitc-tower-linux-*
+/aitc-tower-darwin-*
 /.idea/

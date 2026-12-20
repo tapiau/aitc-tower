@@ -1,6 +1,6 @@
-// Mirrors atc-tower-* localStorage keys to the server. Loaded synchronously so modules see restored values on startup.
+// Mirrors aitc-tower-* localStorage keys to the server. Loaded synchronously so modules see restored values on startup.
 (function () {
-  var P = 'atc-tower-';
+  var P = 'aitc-tower-';
   var x = new XMLHttpRequest();
   try {
     x.open('GET', '/api/ui-prefs', false);

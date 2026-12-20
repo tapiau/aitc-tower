@@ -9,7 +9,7 @@ use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-const UI_PREF_PREFIX: &str = "atc-tower-";
+const UI_PREF_PREFIX: &str = "aitc-tower-";
 /// What stats count as a recent session (as the store does).
 const RECENT_WINDOW: chrono::TimeDelta = chrono::TimeDelta::days(7);
 

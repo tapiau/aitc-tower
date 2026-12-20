@@ -172,7 +172,7 @@ pub struct SessionCwd {
     pub updated_at: String,
 }
 
-/// The subset of session-state/<id>/workspace.yaml that ATC Tower uses.
+/// The subset of session-state/<id>/workspace.yaml that AiTC Tower uses.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Workspace {

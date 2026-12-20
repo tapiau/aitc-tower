@@ -1,11 +1,11 @@
-//! atc-tower-win opens the ATC Tower UI in a WebView2 window and runs the
+//! aitc-tower-win opens the AiTC Tower UI in a WebView2 window and runs the
 //! server inside WSL. The linux server is embedded at build time
-//! (bin/build-windows.sh sets ATC_TOWER_SERVER_BIN).
+//! (bin/build-windows.sh sets AITC_TOWER_SERVER_BIN).
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("atc-tower-win runs on Windows only; build it with bin/build-windows.sh");
+    eprintln!("aitc-tower-win runs on Windows only; build it with bin/build-windows.sh");
     std::process::exit(1);
 }
 
@@ -24,16 +24,16 @@ mod win {
     use std::sync::{Mutex, OnceLock};
     use std::time::{Duration, Instant};
 
-    static SERVER_BIN: &[u8] = include_bytes!(env!("ATC_TOWER_SERVER_BIN"));
-    const INSTALLED_BIN: &str = "$HOME/.atc-tower/bin/atc-tower";
-    const BIN_DIR: &str = r#""$HOME/.atc-tower/bin""#;
-    const PID_FILE: &str = r#""$HOME/.atc-tower/server.pid""#;
-    const LOG_FILE: &str = r#""$HOME/.atc-tower/server.log""#;
+    static SERVER_BIN: &[u8] = include_bytes!(env!("AITC_TOWER_SERVER_BIN"));
+    const INSTALLED_BIN: &str = "$HOME/.aitc-tower/bin/aitc-tower";
+    const BIN_DIR: &str = r#""$HOME/.aitc-tower/bin""#;
+    const PID_FILE: &str = r#""$HOME/.aitc-tower/server.pid""#;
+    const LOG_FILE: &str = r#""$HOME/.aitc-tower/server.log""#;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
     static LOG: OnceLock<Mutex<std::fs::File>> = OnceLock::new();
 
-    /// Writes to %TEMP%\atc-tower-win.log: a GUI app has no console.
+    /// Writes to %TEMP%\aitc-tower-win.log: a GUI app has no console.
     fn log(msg: &str) {
         if let Some(f) = LOG.get() {
             let _ = writeln!(f.lock().unwrap(), "{msg}");
@@ -43,7 +43,7 @@ mod win {
     fn fail(msg: &str) -> ! {
         log(&format!("FATAL: {msg}"));
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-        let (text, title) = (wide(msg), wide("atc-tower"));
+        let (text, title) = (wide(msg), wide("aitc-tower"));
         // SAFETY: both strings are NUL-terminated UTF-16 that outlive the call.
         unsafe {
             windows_sys::Win32::UI::WindowsAndMessaging::MessageBoxW(
@@ -63,7 +63,7 @@ mod win {
         keep_server: bool,
     }
 
-    const USAGE: &str = "Usage: atc-tower-win [--port N] [--distro NAME] [--bin PATH] [--keep-server]
+    const USAGE: &str = "Usage: aitc-tower-win [--port N] [--distro NAME] [--bin PATH] [--keep-server]
 
   --port N         server port (default 3901)
   --distro NAME    WSL distribution (default: the default one)
@@ -134,13 +134,13 @@ mod win {
     fn install_server(distro: &str) -> Result<(), String> {
         let hash: String = Sha256::digest(SERVER_BIN).iter().map(|b| format!("{b:02x}")).collect();
         log(&format!("server binary hash: {hash}"));
-        let out = wsl(distro, &format!("cat {BIN_DIR}/atc-tower.sha256 2>/dev/null")).output().map_err(|e| e.to_string())?;
+        let out = wsl(distro, &format!("cat {BIN_DIR}/aitc-tower.sha256 2>/dev/null")).output().map_err(|e| e.to_string())?;
         if String::from_utf8_lossy(&out.stdout).trim() == hash {
             log("binary already installed");
             return Ok(());
         }
         let script = format!(
-            "mkdir -p {d} && cat > {d}/atc-tower.new && chmod +x {d}/atc-tower.new && mv -f {d}/atc-tower.new {d}/atc-tower && echo {hash} > {d}/atc-tower.sha256",
+            "mkdir -p {d} && cat > {d}/aitc-tower.new && chmod +x {d}/aitc-tower.new && mv -f {d}/aitc-tower.new {d}/aitc-tower && echo {hash} > {d}/aitc-tower.sha256",
             d = BIN_DIR
         );
         let mut child = wsl(distro, &script).stdin(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
@@ -157,7 +157,7 @@ mod win {
     /// tearing the session down.
     fn start_server(distro: &str, bin: &str, port: u16) -> Result<(), String> {
         let script = format!(
-            r#"mkdir -p "$HOME/.atc-tower" && setsid -f bash -c 'echo $$ > {PID_FILE}; exec "$@"' _ {} --no-open --port {port} >{LOG_FILE} 2>&1 </dev/null"#,
+            r#"mkdir -p "$HOME/.aitc-tower" && setsid -f bash -c 'echo $$ > {PID_FILE}; exec "$@"' _ {} --no-open --port {port} >{LOG_FILE} 2>&1 </dev/null"#,
             quote(bin)
         );
         log(&format!("start script: {script}"));
@@ -173,7 +173,7 @@ mod win {
     }
 
     pub fn main() {
-        if let Ok(f) = std::fs::File::create(std::env::temp_dir().join("atc-tower-win.log")) {
+        if let Ok(f) = std::fs::File::create(std::env::temp_dir().join("aitc-tower-win.log")) {
             let _ = LOG.set(Mutex::new(f));
         }
         log("===== STARTED =====");
@@ -191,7 +191,7 @@ mod win {
             started = true;
             if !wait_alive(a.port, Duration::from_secs(30)) {
                 stop_server(&a.distro);
-                fail("the server did not become ready in WSL (see ~/.atc-tower/server.log)");
+                fail("the server did not become ready in WSL (see ~/.aitc-tower/server.log)");
             }
             log("server is ready");
         }
@@ -211,7 +211,7 @@ mod win {
 
         let mut event_loop = EventLoopBuilder::new().build();
         let window = tao::window::WindowBuilder::new()
-            .with_title("atc-tower")
+            .with_title("aitc-tower")
             .with_inner_size(tao::dpi::LogicalSize::new(1400.0, 900.0))
             .with_window_icon(tao::window::Icon::from_resource(1, None).ok())
             .build(&event_loop)
@@ -223,7 +223,7 @@ mod win {
             window.set_outer_position(tao::dpi::PhysicalPosition::new(x.max(0), y.max(0)));
         }
         // WebView2 keeps its profile next to the exe by default, which may not be writable.
-        let data = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("atc-tower-win"));
+        let data = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("aitc-tower-win"));
         let mut ctx = wry::WebContext::new(data);
         let _webview = wry::WebViewBuilder::new_with_web_context(&mut ctx)
             .with_url(url)

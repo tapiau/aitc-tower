@@ -9,7 +9,7 @@ export class ApiError extends Error {
 // The send stream broke after the server accepted the prompt, so the CLI may still be running.
 export class ConnectionLostError extends Error {
   constructor() {
-    super('Lost connection to ATC Tower. The CLI may still be running; the session updates when it finishes.');
+    super('Lost connection to AiTC Tower. The CLI may still be running; the session updates when it finishes.');
   }
 }
 
