@@ -28,11 +28,11 @@ jobs:
       - run: bin/build-linux.sh -o aitc-tower-linux-amd64
       # The Windows launcher embeds the linux server and runs it inside WSL.
       - run: bin/build-windows.sh -o aitc-tower-win.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: aitc-tower-linux-amd64
           path: aitc-tower-linux-amd64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: aitc-tower-win
           path: aitc-tower-win.exe
@@ -53,7 +53,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
       - run: bin/build-linux.sh -o aitc-tower-macos-arm64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: aitc-tower-macos-arm64
           path: aitc-tower-macos-arm64
