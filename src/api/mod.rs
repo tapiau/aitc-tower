@@ -129,9 +129,11 @@ macro_rules! tri {
 pub(crate) use tri;
 
 type SyncHandler = fn(&Server, &Req) -> Response;
+type Params = Option<Path<HashMap<String, String>>>;
+type Handler = BoxFuture<'static, Response>;
 
 /// Runs a blocking handler on the blocking pool; a panic yields 500.
-fn blocking(f: SyncHandler) -> impl Fn(State<Arc<Server>>, Option<Path<HashMap<String, String>>>, Query<HashMap<String, String>>, Body) -> BoxFuture<'static, Response> + Clone + Send + Sync + 'static {
+fn blocking(f: SyncHandler) -> impl Fn(State<Arc<Server>>, Params, Query<HashMap<String, String>>, Body) -> Handler + Clone + Send + Sync + 'static {
     move |State(s), params, Query(query), body| {
         Box::pin(async move {
             let body = axum::body::to_bytes(body, MAX_BODY_BYTES).await.ok();

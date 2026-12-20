@@ -37,7 +37,7 @@ pub fn from_provider(ps: provider::Session) -> Session {
 
 /// Orders sessions by updated_at, newest first.
 pub fn sort_newest(list: &mut [Session]) {
-    list.sort_by(|a, b| parse_time(&b.updated_at).cmp(&parse_time(&a.updated_at)));
+    list.sort_by_key(|s| std::cmp::Reverse(parse_time(&s.updated_at)));
 }
 
 /// A session's cwd for project matching; active is known for non-Copilot
@@ -141,7 +141,7 @@ impl Server {
             active: s.status == STATUS_ACTIVE,
             row: SessionCwd { id: s.id, cwd: s.cwd, updated_at: s.updated_at },
         }));
-        rows.sort_by(|a, b| parse_time(&b.row.updated_at).cmp(&parse_time(&a.row.updated_at)));
+        rows.sort_by_key(|r| std::cmp::Reverse(parse_time(&r.row.updated_at)));
         if limit > 0 {
             rows.truncate(limit as usize);
         }

@@ -219,11 +219,10 @@ pub fn purge(s: &Server, r: &Req) -> Response {
     let res = tri!(s.rw.purge(key, &ids).map_err(store_error));
     if r.query("removeWorktrees") == "true" {
         for p in &res.worktree_paths {
-            if let Err(e) = s.git.worktree_remove(key, p, true) {
-                if std::path::Path::new(p).exists() {
+            if let Err(e) = s.git.worktree_remove(key, p, true)
+                && std::path::Path::new(p).exists() {
                     eprintln!("api: remove worktree: {e}");
                 }
-            }
         }
     }
     StatusCode::NO_CONTENT.into_response()

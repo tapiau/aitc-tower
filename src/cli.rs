@@ -209,11 +209,10 @@ fn fetch_agents() -> std::io::Result<Vec<String>> {
 pub fn discover_agents() -> Vec<String> {
     static CACHE: Mutex<Option<(Instant, Vec<String>)>> = Mutex::new(None);
     let mut c = CACHE.lock().unwrap();
-    if let Some((at, list)) = c.as_ref() {
-        if at.elapsed() < Duration::from_secs(300) {
+    if let Some((at, list)) = c.as_ref()
+        && at.elapsed() < Duration::from_secs(300) {
             return list.clone();
         }
-    }
     let list = fetch_agents().unwrap_or_else(|e| {
         eprintln!("agents discovery failed: {e}");
         vec![]

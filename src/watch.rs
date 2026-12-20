@@ -375,12 +375,11 @@ fn tree_sig(root: &Path) -> Sig {
             let name = e.file_name().to_string_lossy().into_owned();
             if e.file_type().is_ok_and(|t| t.is_dir()) {
                 stack.push(e.path());
-            } else if name.ends_with(".jsonl") || name.ends_with(".zst") {
-                if let Ok(m) = e.metadata() {
+            } else if (name.ends_with(".jsonl") || name.ends_with(".zst"))
+                && let Ok(m) = e.metadata() {
                     sig.size += m.len();
                     sig.modified = sig.modified.max(m.modified().ok());
                 }
-            }
         }
     }
     sig

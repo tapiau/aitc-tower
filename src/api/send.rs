@@ -159,11 +159,10 @@ impl Server {
         if id.is_empty() && !p.body.agent.is_empty() {
             id = self.discover_session(start, &p.run_dir, &p.body.name);
         }
-        if !id.is_empty() {
-            if let Err(e) = self.rw.session_agents.set(&id, &p.body.agent) {
+        if !id.is_empty()
+            && let Err(e) = self.rw.session_agents.set(&id, &p.body.agent) {
                 eprintln!("api: persist agent: {e}");
             }
-        }
     }
 
     /// Binds the worktree a new session ran in to that session, found by its
@@ -220,11 +219,10 @@ impl Server {
             if modified < since || best.as_ref().is_some_and(|(at, _)| modified <= *at) {
                 continue;
             }
-            if let Some(ws) = self.st.read_workspace(&id) {
-                if paths::same_dir(&ws.cwd, cwd) && (name.is_empty() || ws.name == name) {
+            if let Some(ws) = self.st.read_workspace(&id)
+                && paths::same_dir(&ws.cwd, cwd) && (name.is_empty() || ws.name == name) {
                     best = Some((modified, id));
                 }
-            }
         }
         best.map(|(_, id)| id).unwrap_or_default()
     }

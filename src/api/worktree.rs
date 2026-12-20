@@ -53,11 +53,10 @@ impl Server {
             return b.worktree_path;
         }
         let Some(home) = self.rw.session_homes.get().remove(&ss.id).filter(|h| !h.is_empty()) else { return ss.cwd.clone() };
-        if paths::same_dir(&home, &ss.cwd) {
-            if let Err(e) = self.rw.session_homes.set(&ss.id, "") {
+        if paths::same_dir(&home, &ss.cwd)
+            && let Err(e) = self.rw.session_homes.set(&ss.id, "") {
                 eprintln!("api: clear session home: {e}");
             }
-        }
         home
     }
 
@@ -120,11 +119,10 @@ pub fn create(s: &Server, r: &Req) -> Response {
     tri!(s.add_worktree(&b));
     b.session_id = ss.id.clone();
     // A home left from an earlier worktree is kept: ss.cwd may still be that worktree.
-    if !s.rw.session_homes.get().contains_key(&ss.id) && !ss.cwd.is_empty() {
-        if let Err(e) = s.rw.session_homes.set(&ss.id, &ss.cwd) {
+    if !s.rw.session_homes.get().contains_key(&ss.id) && !ss.cwd.is_empty()
+        && let Err(e) = s.rw.session_homes.set(&ss.id, &ss.cwd) {
             eprintln!("api: store session home: {e}");
         }
-    }
     if let Err(e) = s.rw.bindings.bind(&b) {
         s.drop_worktree(&b, true);
         return match e {
@@ -153,12 +151,11 @@ pub fn remove(s: &Server, r: &Req) -> Response {
     if body.delete_branch && !body.force && info["canDeleteBranch"] != true {
         return err(StatusCode::CONFLICT, "branch-not-merged");
     }
-    if let Err(e) = s.git.worktree_remove(&b.project_key, &b.worktree_path, body.force) {
-        if std::path::Path::new(&b.worktree_path).exists() {
+    if let Err(e) = s.git.worktree_remove(&b.project_key, &b.worktree_path, body.force)
+        && std::path::Path::new(&b.worktree_path).exists() {
             eprintln!("api: worktree remove: {e}");
             return err(StatusCode::INTERNAL_SERVER_ERROR, "worktree-remove-failed");
         }
-    }
     let mut branch_deleted = false;
     if body.delete_branch && s.git.branch_exists(&b.project_key, &b.branch_name) {
         match s.git.delete_branch(&b.project_key, &b.branch_name, body.force) {

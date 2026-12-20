@@ -84,11 +84,10 @@ impl Git {
     /// The live branch of cwd ("HEAD" when detached). Results, including
     /// failures, are cached for 30 seconds.
     pub fn active_branch(&self, cwd: &str) -> Option<String> {
-        if let Some((b, at)) = self.branches.lock().unwrap().get(cwd) {
-            if at.elapsed() < BRANCH_TTL {
+        if let Some((b, at)) = self.branches.lock().unwrap().get(cwd)
+            && at.elapsed() < BRANCH_TTL {
                 return b.clone();
             }
-        }
         let b = run(cwd, PROBE_TIMEOUT, &["rev-parse", "--abbrev-ref", "HEAD"])
             .ok()
             .map(|o| o.trim().to_string())
@@ -134,11 +133,10 @@ impl Git {
 
     /// Slash-separated relative file paths under cwd (cached 10 s).
     pub fn list_files(&self, cwd: &str) -> Vec<String> {
-        if let Some((f, at)) = self.files.lock().unwrap().get(cwd) {
-            if at.elapsed() < FILES_TTL {
+        if let Some((f, at)) = self.files.lock().unwrap().get(cwd)
+            && at.elapsed() < FILES_TTL {
                 return f.clone();
             }
-        }
         let files = match run(cwd, PROBE_TIMEOUT, &["ls-files", "-co", "--exclude-standard", "-z"]) {
             Ok(out) => out.split('\0').filter(|f| !f.is_empty()).take(MAX_FILES).map(String::from).collect(),
             Err(_) => walk_files(Path::new(cwd)),

@@ -1,7 +1,7 @@
 # Lessons
 
 - Per-session UI state (e.g. optimistic pending prompt) must be keyed by session id, otherwise it leaks across selections.
-- Go 1.22+ ServeMux: `"GET /"` conflicts with method-less subtree patterns such as `"/api/"`; register the catch-all as `"/"`.
+- axum 0.8 routes use `{param}`, not `:param`; unknown `/api/` paths go to the fallback, which answers JSON 404.
 - Delegated agents can vanish without a report; verify their output (tests present, build green) before relying on it.
 - Write files with create/edit only, also in delegated prompts (no bash heredocs).
 - After every meaningful change (feature, fix, build/tooling), add a `doc/blog/` entry in the same turn, before committing; do not wait for the user to ask. One entry per topic, not one summary at the end.

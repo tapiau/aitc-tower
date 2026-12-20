@@ -86,11 +86,10 @@ pub fn idea_path(s: &Server, _r: &Req) -> Response {
 
 pub fn terminal(s: &Server, r: &Req) -> Response {
     let ss = tri!(s.session(r));
-    if ss.status == STATUS_ACTIVE {
-        if let Some(pid) = ss.pid {
+    if ss.status == STATUS_ACTIVE
+        && let Some(pid) = ss.pid {
             return ok(&l::focus(pid));
         }
-    }
     let dir = s.work_dir(&ss);
     if dir.is_empty() {
         return reply(StatusCode::BAD_REQUEST, &TerminalResult::err("session-missing-cwd"));

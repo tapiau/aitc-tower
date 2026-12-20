@@ -537,9 +537,8 @@ impl Store {
 
     /// Counts sessions, turns, sessions updated in the last 7 days and live sessions.
     pub fn stats(&self) -> Result<Stats> {
-        let mut st = Stats::default();
-        st.active_sessions =
-            self.list_state_dirs().iter().filter(|id| self.session_status(id).0 == STATUS_ACTIVE).count() as i64;
+        let active = self.list_state_dirs().iter().filter(|id| self.session_status(id).0 == STATUS_ACTIVE).count();
+        let mut st = Stats { active_sessions: active as i64, ..Default::default() };
         let Some(db) = self.sessions_db()? else { return Ok(st) };
         let (a, b, c) = db.query_row(
             "SELECT (SELECT COUNT(*) FROM sessions), (SELECT COUNT(*) FROM turns),
@@ -703,13 +702,11 @@ impl Store {
 
 /// The pid from the lock contents, falling back to the file name.
 pub fn lock_pid(path: &Path, name: &str) -> i64 {
-    if let Ok(data) = std::fs::read_to_string(path) {
-        if let Ok(p) = data.trim().parse::<i64>() {
-            if p > 0 {
+    if let Ok(data) = std::fs::read_to_string(path)
+        && let Ok(p) = data.trim().parse::<i64>()
+            && p > 0 {
                 return p;
             }
-        }
-    }
     name.trim_start_matches("inuse.").trim_end_matches(".lock").parse().unwrap_or(0)
 }
 

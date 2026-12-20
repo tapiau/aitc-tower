@@ -1,4 +1,5 @@
 //! ATC Tower: a local dashboard for Copilot, Claude and Codex CLI sessions.
+#![allow(clippy::type_complexity)]
 
 mod api;
 mod cli;
@@ -152,11 +153,10 @@ async fn main() {
 
     let url = format!("http://127.0.0.1:{}", args.port);
     println!("ATC Tower {VERSION} listening on {url}");
-    if !args.no_open {
-        if let Err(e) = launch::open_browser(&url) {
+    if !args.no_open
+        && let Err(e) = launch::open_browser(&url) {
             eprintln!("could not open browser: {e}");
         }
-    }
 
     let stop = async move {
         #[cfg(unix)]

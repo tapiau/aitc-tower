@@ -386,18 +386,16 @@ pub fn terminal(cwd: &str, argv: &[String]) -> TerminalResult {
 /// the current WSL distribution.
 fn terminal_wsl(cwd: &str, argv: &[String]) -> TerminalResult {
     let mut wsl = vec!["wsl.exe".to_string()];
-    if let Ok(d) = std::env::var("WSL_DISTRO_NAME") {
-        if !d.is_empty() {
+    if let Ok(d) = std::env::var("WSL_DISTRO_NAME")
+        && !d.is_empty() {
             wsl.extend(["-d".into(), d]);
         }
-    }
     wsl.extend(strs(&["--cd", cwd, "--", "bash", "-lc"]));
     wsl.push(posix_command(cwd, argv, true));
-    if let Some(p) = look_path("wt.exe") {
-        if spawn(&p, &wsl, &[]).is_ok() {
+    if let Some(p) = look_path("wt.exe")
+        && spawn(&p, &wsl, &[]).is_ok() {
             return TerminalResult::opened("wt.exe");
         }
-    }
     if let Some(p) = look_path("cmd.exe") {
         let args: Vec<String> = strs(&["/c", "start", ""]).into_iter().chain(wsl).collect();
         if spawn(&p, &args, &[]).is_ok() {
@@ -511,8 +509,8 @@ fn focus_linux(pid: i64) -> TerminalResult {
     if !wm && !xd {
         return unfocused("no-focus-tool", "install wmctrl or xdotool");
     }
-    if wm {
-        if let Ok(out) = run_cmd("wmctrl", &strs(&["-lp"])) {
+    if wm
+        && let Ok(out) = run_cmd("wmctrl", &strs(&["-lp"])) {
             let wins: std::collections::HashMap<i64, String> = out
                 .lines()
                 .filter_map(|l| {
@@ -521,22 +519,19 @@ fn focus_linux(pid: i64) -> TerminalResult {
                 })
                 .collect();
             for p in &chain {
-                if let Some(id) = wins.get(p) {
-                    if run_cmd("wmctrl", &strs(&["-ia", id])).is_ok() {
+                if let Some(id) = wins.get(p)
+                    && run_cmd("wmctrl", &strs(&["-ia", id])).is_ok() {
                         return focused(pid);
                     }
-                }
             }
         }
-    }
     if xd {
         for p in &chain {
             let Ok(out) = run_cmd("xdotool", &strs(&["search", "--pid", &p.to_string()])) else { continue };
-            if let Some(id) = out.split_whitespace().last() {
-                if run_cmd("xdotool", &strs(&["windowactivate", id])).is_ok() {
+            if let Some(id) = out.split_whitespace().last()
+                && run_cmd("xdotool", &strs(&["windowactivate", id])).is_ok() {
                     return focused(pid);
                 }
-            }
         }
     }
     unfocused("window-not-found", "no window found for the session process")

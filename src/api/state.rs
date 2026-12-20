@@ -192,11 +192,10 @@ pub fn get_settings(s: &Server, _r: &Req) -> Response {
 fn patch_body(r: &Req, envelope: &str) -> Result<Map<String, Value>, Response> {
     let body: Option<Map<String, Value>> = r.json(false)?;
     let mut body = body.unwrap_or_default();
-    if body.len() == 1 {
-        if let Some(Value::Object(inner)) = body.get(envelope) {
+    if body.len() == 1
+        && let Some(Value::Object(inner)) = body.get(envelope) {
             body = inner.clone();
         }
-    }
     Ok(body)
 }
 

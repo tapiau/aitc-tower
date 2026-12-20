@@ -74,11 +74,10 @@ impl JsonFile {
 
     fn save<T: Serialize>(&self, v: &T) -> Result<()> {
         use std::os::unix::fs::PermissionsExt;
-        if let Ok(m) = std::fs::metadata(&self.path) {
-            if m.permissions().mode() & 0o200 == 0 {
+        if let Ok(m) = std::fs::metadata(&self.path)
+            && m.permissions().mode() & 0o200 == 0 {
                 return Err(Error::ReadOnly(self.path.display().to_string()));
             }
-        }
         let mut b = serde_json::to_vec_pretty(v).map_err(|e| Error::Io(e.to_string()))?;
         b.push(b'\n');
         let name = self.path.file_name().unwrap_or_default().to_string_lossy();

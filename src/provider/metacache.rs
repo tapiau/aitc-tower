@@ -128,7 +128,7 @@ impl MetaCache {
             self.save(&next);
         }
         let mut out: Vec<SessionMeta> = next.values().map(|e| e.meta.clone()).collect();
-        out.sort_by(|a, b| b.updated.cmp(&a.updated));
+        out.sort_by_key(|m| std::cmp::Reverse(m.updated));
         *guard = Some(next); // drops deleted files
         out
     }
