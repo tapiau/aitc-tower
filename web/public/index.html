@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATC Tower</title>
+  <link rel="icon" href="/icon.png?v=2" type="image/png">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/palettes.css">
+  <script src="/js/prefs.js"></script>
+  <script type="module" src="/js/theme.js"></script>
+</head>
+<body data-view="main">
+  <header class="topbar">
+    <div class="logo"><img src="/icon.png?v=2" alt="ATC Tower" width="24" height="24"> <span>ATC Tower</span></div>
+    <div class="stats" id="stats"></div>
+    <div class="spacer"></div>
+    <span class="version-badge" id="version-badge" title="Build info" hidden></span>
+    <button class="icon-btn" id="replies-toggle" title="Replies in visited sessions (Alt+R)" aria-label="Replies">💬</button>
+    <button class="icon-btn" id="event-log-toggle" title="Event history (Alt+L)" aria-label="Event history">📜<span class="log-count" id="event-log-count" hidden></span></button>
+    <button class="icon-btn" id="theme-toggle" title="Theme: system" aria-label="Toggle theme">◐</button>
+    <button class="icon-btn" id="help-btn" title="Help and keyboard shortcuts (?)" aria-label="Help">?</button>
+    <a class="icon-btn" id="settings-link" href="/settings" title="Settings (Ctrl/Cmd+,)" aria-label="Settings">⚙</a>
+  </header>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <h2>Projects</h2>
+        <button class="icon-btn" id="project-clear" title="Clear project filter" hidden>✕</button>
+        <button class="icon-btn" id="project-add" title="Add project" aria-label="Add project">+</button>
+      </div>
+      <div class="project-list" id="project-list"></div>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="main-head">
+        <h1 id="main-title">Sessions</h1>
+        <div class="spacer"></div>
+        <button class="btn" id="restart-btn" title="Restart server">⏻ Restart</button>
+        <button class="btn primary" id="new-session-btn">+ New Session</button>
+      </div>
+      <div class="filters">
+        <input type="search" id="filter-search" placeholder="Search sessions…" autocomplete="off">
+        <select id="filter-status" aria-label="Status">
+          <option value="all">All statuses</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+          <option value="stale">Stale</option>
+          <option value="unknown">Unknown</option>
+        </select>
+        <select id="filter-sort" aria-label="Sort">
+          <option value="updated">Recently updated</option>
+          <option value="created">Recently created</option>
+          <option value="stalled">Stalled longest</option>
+          <option value="turns">Most turns</option>
+        </select>
+        <label class="check"><input type="checkbox" id="filter-refs"> Has PR/issue</label>
+        <label class="check" id="content-label" hidden><input type="checkbox" id="filter-content"> Search content</label>
+      </div>
+      <div class="new-session" id="new-session-bar" hidden>
+        <input type="text" id="new-cwd" placeholder="Working directory (absolute path)" autocomplete="off">
+        <input type="text" id="new-name" placeholder="Name (optional)" autocomplete="off">
+        <select id="new-provider" aria-label="CLI"></select>
+        <select id="new-agent" aria-label="Agent"></select>
+        <label class="check" title="Start the session in a new git worktree (branch atc-tower/…)"><input type="checkbox" id="new-worktree"> In new worktree</label>
+        <button class="btn primary" id="new-start">Start</button>
+        <button class="btn" id="new-cancel">Cancel</button>
+      </div>
+      <div class="session-list" id="session-list"></div>
+      <div class="main-foot" id="main-foot">
+        <div id="detail-actions"></div>
+        <div id="detail-worktree"></div>
+      </div>
+    </main>
+
+    <section class="detail" id="detail">
+      <div class="resizer" id="detail-resizer" title="Drag to resize, double-click to collapse"></div>
+      <div class="detail-body">
+        <button class="icon-btn detail-close" id="detail-close" aria-label="Close">✕</button>
+        <div class="detail-scroll" id="detail-scroll">
+          <div class="detail-empty" id="detail-empty">Select a session</div>
+          <div id="detail-header"></div>
+          <div id="detail-checkpoints"></div>
+          <div class="chrono" id="detail-chrono"></div>
+        </div>
+        <div class="chat">
+          <div class="chat-row chat-options" id="run-options">
+            <label for="chat-agent">Agent</label>
+            <select id="chat-agent"></select>
+            <input type="text" id="run-model" list="model-list" placeholder="Model (default)" aria-label="Model" autocomplete="off">
+            <datalist id="model-list"></datalist>
+            <select id="run-effort" aria-label="Reasoning effort"></select>
+            <select id="run-mode" aria-label="Mode"></select>
+            <details class="mcp-menu" id="run-mcp">
+              <summary id="run-mcp-summary">MCP</summary>
+              <div class="mcp-list" id="run-mcp-list"></div>
+            </details>
+          </div>
+          <div class="chat-input-wrap">
+            <div class="mention-popup" id="mention-popup" hidden></div>
+            <div class="mention-popup" id="history-popup" hidden></div>
+            <textarea id="chat-input" rows="1" placeholder="Send a prompt… (Enter to send, Shift+Enter for newline, @ to mention a file, Ctrl+R to search past prompts)" disabled></textarea>
+            <button class="btn primary" id="chat-send" disabled>Send</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" id="bottom-nav">
+    <button data-view="sidebar">Projects</button>
+    <button data-view="main">Sessions</button>
+    <button data-view="detail">Detail</button>
+  </nav>
+  <section class="replies" id="replies" hidden>
+    <header>
+      <strong>Replies in visited sessions</strong>
+      <input type="search" id="replies-search" placeholder="Filter…" autocomplete="off">
+      <div class="spacer"></div>
+      <button class="icon-btn" id="replies-close" aria-label="Close">✕</button>
+    </header>
+    <div class="replies-list" id="replies-list"></div>
+  </section>
+  <section class="event-log" id="event-log" hidden>
+    <header>
+      <strong>Event history</strong>
+      <div class="spacer"></div>
+      <button class="btn" id="event-log-clear">Clear</button>
+      <button class="icon-btn" id="event-log-close" aria-label="Close">✕</button>
+    </header>
+    <div class="event-log-list" id="event-log-list"></div>
+  </section>
+  <div id="toasts"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

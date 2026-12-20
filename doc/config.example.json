@@ -1,0 +1,6 @@
+{
+  "providers": {
+    "enabled": ["copilot", "claude", "codex"],
+    "default": "copilot"
+  }
+}

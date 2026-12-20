@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · ATC Tower</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/palettes.css">
+  <script src="/js/prefs.js"></script>
+  <script type="module" src="/js/theme.js"></script>
+</head>
+<body class="settings-page">
+  <header class="topbar">
+    <a class="logo" href="/"><img src="/icon.png?v=2" alt="ATC Tower" width="24" height="24"> <span>ATC Tower</span></a>
+    <div class="spacer"></div>
+    <a class="btn" id="cancel-btn" href="/">Cancel</a>
+    <button class="btn primary" id="save-btn" type="button">Save</button>
+  </header>
+  <main class="settings">
+    <h1>Settings</h1>
+    <nav class="tabs" id="settings-tabs" role="tablist" aria-label="Settings sections"></nav>
+
+    <div class="tab-panels">
+    <form id="global-form" class="tab-panels">
+      <section class="tab-panel" data-tab="general" role="tabpanel">
+        <section class="card">
+          <h2>Appearance</h2>
+          <p class="muted">Stored in this browser only.</p>
+          <div class="field"><label for="theme-select">Theme</label>
+            <select id="theme-select">
+              <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+            </select></div>
+          <div class="field"><label for="palette-select">Palette</label><select id="palette-select"></select></div>
+          <div class="field"><label for="layout-select">Panel order (left to right)</label><select id="layout-select"></select></div>
+          <div class="field"><label class="check"><input type="checkbox" id="debug-toggle"> Debug (shows the event history button, Alt+L)</label></div>
+        </section>
+        <div id="general-groups" class="tab-panel-body"></div>
+      </section>
+      <div id="provider-panels"></div>
+      <div class="form-error general"></div>
+    </form>
+
+    <section class="tab-panel" data-tab="projects" role="tabpanel" hidden>
+      <section class="card">
+        <h2>Import projects</h2>
+        <p class="muted">Add folders used in your Copilot sessions as projects.</p>
+        <div><button class="btn" id="import-projects-btn" type="button">Import from Copilot sessions…</button></div>
+      </section>
+      <section class="card">
+        <h2>Project overrides</h2>
+        <p class="muted">Tick “Override” to use a different value for one project. Other settings use the global value.</p>
+        <div class="field"><label for="project-select">Project</label><select id="project-select"></select></div>
+        <form id="project-form" hidden></form>
+        <div class="danger-zone" id="danger-zone" hidden>
+          <h3>Danger zone</h3>
+          <div><button class="btn danger" id="remove-project-btn" type="button">Remove project…</button></div>
+        </div>
+      </section>
+    </section>
+    </div>
+  </main>
+  <div id="toasts"></div>
+  <script type="module" src="/js/settings.js"></script>
+</body>
+</html>
