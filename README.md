@@ -2,7 +2,9 @@
 
 # AiTC Tower
 
-Local web dashboard for [GitHub Copilot CLI](https://docs.github.com/copilot/concepts/agents/about-copilot-cli), Claude Code and Codex CLI sessions, written in Rust. It reads `~/.copilot` (read-only), lists sessions per project, shows their history, lets you send prompts, open VS Code or a terminal, and manage git worktrees.
+Local web dashboard for AI coding agent sessions, written in Rust. It supports [GitHub Copilot CLI](https://docs.github.com/copilot/concepts/agents/about-copilot-cli), [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and [Codex CLI](https://github.com/openai/codex) out of the box. It reads their session history (read-only), lists sessions of all agents per project in one view, shows their history, lets you send prompts, start new sessions in any of the CLIs, open an editor or a terminal, and manage git worktrees.
+
+Each agent CLI is a provider plugin in the backend (`src/provider/`). To support another agent, add one more provider (see [Adding a provider](#adding-a-provider)).
 
 The server listens on `127.0.0.1` only and rejects foreign `Host` and `Origin` headers.
 
@@ -31,11 +33,11 @@ Open <http://127.0.0.1:3901> (default port).
 | `-h` | | show the help |
 
 Other env: `AITC_TOWER_TERMINAL` (terminal binary and optional args, default `-e` style).
-AiTC Tower keeps its own state (projects, pins, drafts, settings) in JSON files under `~/.aitc-tower`; it never writes to `~/.copilot`.
+AiTC Tower keeps its own state (projects, pins, drafts, settings) in JSON files under `~/.aitc-tower`; it never writes to the agents' own directories (`~/.copilot`, `~/.claude`, `~/.codex`).
 
-## Multi-Provider Sessions
+## Providers
 
-AiTC Tower shows the sessions of several agent CLIs in one list:
+AiTC Tower shows the sessions of several agent CLIs in one list. Each CLI is a provider:
 
 | Provider | History | Active when |
 |----------|---------|-------------|
@@ -82,6 +84,40 @@ and re-read only for files whose size or mtime changed.
 
 - **enabled**: providers to load (default: all)
 - **default**: provider preselected for new sessions (default: `copilot`)
+
+### Adding a provider
+
+Providers are plugins behind one Rust trait, `Provider` in `src/provider/mod.rs`. The rest of the
+backend (projects, search, stats, live updates, prompts, terminal, worktrees, project import) works
+only through this trait, so a new agent CLI needs no changes there:
+
+```rust
+pub trait Provider: Send + Sync {
+    fn name(&self) -> &'static str;                  // "copilot", "claude", "codex", ...
+    fn is_available(&self) -> bool;                  // default: the CLI `name()` is on PATH
+    fn list_sessions(&self, cwd_prefix: &str, limit: i64, offset: i64) -> Result<Vec<Session>>;
+    fn get_session(&self, id: &str) -> Result<Session>;
+    fn get_turns(&self, id: &str, limit: i64, offset: i64) -> Result<Vec<Turn>>;
+    fn prompt_command(&self, o: &cli::Options) -> Result<cli::Command>;  // send a prompt / start a session
+    fn resume_command(&self, id: &str, cwd: &str) -> Result<cli::Command>; // resume in a terminal
+}
+```
+
+To add one:
+
+1. Write `src/provider/<name>.rs` with a struct that implements `Provider`: read the CLI's session
+   files into `Session` and `Turn`, and build the commands that send a prompt and resume a session.
+   `claude.rs` (JSONL files) and `codex.rs` (JSONL, optionally zstd) are good templates;
+   `metacache.rs` caches session metadata by file size and mtime.
+2. Register it in `src/main.rs` behind `cfg.is_provider_enabled("<name>")`. Push its session
+   directory to `session_dirs` to get live updates.
+3. Add the name to the default `enabled` list in `src/config.rs`.
+4. Optional: list the run options the CLI honours in `run_options` (`src/api/state.rs`; the UI hides
+   the others), add its new-session prompt settings (the provider loop in `src/jsonstore.rs`) and
+   its display name (`AGENT_NAMES` in `web/public/js/detail.js`).
+
+The frontend gets the providers from `/api/providers`, so the new CLI appears in the new-session
+picker, in Settings and in the project import without other frontend changes.
 
 ## Docker
 
@@ -175,13 +211,13 @@ make test   # both
 
 The frontend (`web/public`, vanilla JS, shared unchanged with the Go version) is embedded into the binary with `rust-embed`, so rebuild and restart after changing it.
 
-Code map: `src/store.rs` (Copilot SQLite store), `src/provider/` (Copilot, Claude, Codex), `src/jsonstore.rs` (`~/.aitc-tower` state), `src/watch.rs` (live events), `src/gitx.rs`, `src/launch.rs` (editors, terminals, restart), `src/cli.rs` (Copilot CLI), `src/api/` (axum routes). Specs live in `doc/todo/`, plans in `doc/done/`.
+Code map: `src/store.rs` (Copilot SQLite store), `src/provider/` (provider plugins: Copilot, Claude, Codex), `src/jsonstore.rs` (`~/.aitc-tower` state), `src/watch.rs` (live events), `src/gitx.rs`, `src/launch.rs` (editors, terminals, restart), `src/cli.rs` (Copilot CLI), `src/api/` (axum routes). Specs live in `doc/todo/`, plans in `doc/done/`.
 
 ## UI tips
 
 - ? (or the ? button): help with features and keyboard shortcuts
-- Settings → Projects → "Import from Copilot sessions…" adds folders used in your Copilot sessions as projects (optionally into nested folders built from their paths)
-- Prompt box options: model, reasoning effort, mode (interactive/plan/autopilot) and per-run MCP server toggles; they apply to every prompt and new session. Slash commands typed in the prompt box change them: `/model <id>`, `/effort <level>`, `/mode <mode>`, `/mcp [enable|disable <server>]`, `/help`
+- Settings → Projects → "Import from agent sessions…" adds folders used in your agent sessions as projects; checkboxes choose which tools (Copilot, Claude, Codex) to import from (optionally into nested folders built from their paths)
+- Prompt box options: model, reasoning effort, mode (interactive/plan/autopilot) and per-run MCP server toggles; they apply to every prompt and new session, where the session's CLI supports them. Slash commands typed in the prompt box change them: `/model <id>`, `/effort <level>`, `/mode <mode>`, `/mcp [enable|disable <server>]`, `/help`
 - 💬 / Alt+R: replies in visited sessions
 - 📜 / Alt+L: technical event history
 - Ctrl+R / Ctrl+Shift+R (in the prompt): search your past prompts in this session / in all sessions of every CLI; type to filter, ↑↓ to choose, Enter to insert, Esc to close
