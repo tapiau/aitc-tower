@@ -1,0 +1,45 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux-windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # git describe --tags for the version stamp
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
+      - run: rustup target add x86_64-pc-windows-gnu
+      - run: make test
+      - run: bin/build-linux.sh -o aitc-tower-linux-amd64
+      # The Windows launcher embeds the linux server and runs it inside WSL.
+      - run: bin/build-windows.sh -o aitc-tower-win.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aitc-tower-linux-amd64
+          path: aitc-tower-linux-amd64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aitc-tower-win
+          path: aitc-tower-win.exe
+
+  macos:
+    runs-on: macos-latest # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+      - run: bin/build-linux.sh -o aitc-tower-macos-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aitc-tower-macos-arm64
+          path: aitc-tower-macos-arm64
