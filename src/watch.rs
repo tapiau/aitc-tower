@@ -62,6 +62,9 @@ pub struct Config {
 
 impl Config {
     pub fn new(state_dir: PathBuf, db_path: PathBuf, session_dirs: Vec<PathBuf>, probe: Probe) -> Config {
+        // Canonical, as FSEvents (macOS) reports physical paths and handle
+        // compares them with it.
+        let state_dir = state_dir.canonicalize().unwrap_or(state_dir);
         Config {
             state_dir,
             db_path,

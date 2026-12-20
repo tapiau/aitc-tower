@@ -16,7 +16,8 @@ const CLAUDE_ID: &str = "c1a0de00-0000-4000-8000-000000000002";
 /// A temp HOME and a PATH with fake binaries, restored on drop. Tests that
 /// change the environment are serialised by home_lock.
 struct Env {
-    home: tempfile::TempDir,
+    _home: tempfile::TempDir,
+    home: PathBuf,
     bin: tempfile::TempDir,
     old: Vec<(&'static str, Option<std::ffi::OsString>)>,
     _lock: std::sync::MutexGuard<'static, ()>,
@@ -25,19 +26,20 @@ struct Env {
 impl Env {
     fn new() -> Env {
         let lock = home_lock();
-        let (home, bin) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (_home, bin) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let home = _home.path().canonicalize().unwrap();
         let old = ["HOME", "PATH"].map(|k| (k, std::env::var_os(k))).to_vec();
         let path = format!("{}:{}", bin.path().display(), std::env::var("PATH").unwrap_or_default());
         // SAFETY: tests that touch the environment hold home_lock.
         unsafe {
-            std::env::set_var("HOME", home.path());
+            std::env::set_var("HOME", &home);
             std::env::set_var("PATH", path);
         }
-        Env { home, bin, old, _lock: lock }
+        Env { _home, home, bin, old, _lock: lock }
     }
 
     fn home(&self) -> &FsPath {
-        self.home.path()
+        &self.home
     }
 
     /// Puts an executable script on PATH.
@@ -70,8 +72,8 @@ impl Drop for Env {
 }
 
 fn tmpdir() -> PathBuf {
-    let d = tempfile::tempdir().unwrap();
-    d.keep()
+    // Canonical: child processes report their physical cwd (macOS /var -> /private/var).
+    tempfile::tempdir().unwrap().keep().canonicalize().unwrap()
 }
 
 fn server(reg: Registry) -> Arc<Server> {

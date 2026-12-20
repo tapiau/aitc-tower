@@ -278,10 +278,11 @@ mod tests {
         assert_eq!(live["live"], me as i64);
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn open_files_finds_own_handles() {
         let d = tempfile::tempdir().unwrap();
-        let p = d.path().join("rollout-x.jsonl");
+        let p = d.path().canonicalize().unwrap().join("rollout-x.jsonl");
         let _f = std::fs::File::create(&p).unwrap();
         let comm = std::fs::read_to_string("/proc/self/comm").unwrap();
         let open = open_files(comm.trim());
