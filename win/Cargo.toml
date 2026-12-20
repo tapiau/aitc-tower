@@ -1,0 +1,22 @@
+[package]
+name = "atc-tower-win"
+version = "0.1.0"
+edition = "2024"
+description = "Opens the ATC Tower UI in a WebView2 window and runs the server inside WSL"
+
+[[bin]]
+name = "atc-tower-win"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.dependencies]
+sha2 = "0.10"
+tao = "0.38"
+wry = "0.58"
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+strip = true
+lto = "thin"

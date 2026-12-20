@@ -99,8 +99,14 @@ docker run --rm --network host \
 
 ## Windows launcher (WSL)
 
-The launcher opens the UI in a WebView2 window and runs the linux server inside WSL.
-(The Go version also had a native `atc-tower-win.exe`; it is not ported yet, use the Python launcher.)
+`atc-tower-win.exe` opens the UI in a WebView2 window and runs the server inside WSL. The linux server is embedded in the `.exe` and copied to `~/.atc-tower/bin/` in WSL (only when its hash changed). The server is started detached with its pid in `~/.atc-tower/server.pid` and its output in `~/.atc-tower/server.log`; the launcher logs to `%TEMP%\atc-tower-win.log`.
+
+```bash
+rustup target add x86_64-pc-windows-gnu   # once; also needs MinGW-w64 (gcc-mingw-w64-x86-64)
+make build-windows                        # writes atc-tower-win.exe (sources in win/)
+```
+
+Flags: `--port 3901`, `--distro <name>`, `--bin <path in WSL>` (use your own server binary instead of the embedded one), `--keep-server`.
 
 ### Python launcher
 
