@@ -11,9 +11,16 @@ jobs:
   linux-windows:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # git describe --tags for the version stamp
+      # actions/checkout cannot clone this SHA-256 repo; full history and tags
+      # are fetched for the git describe version stamp.
+      - name: checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          git fetch -q --tags origin "+$GITHUB_REF:refs/remotes/origin/ci"
+          git checkout -q --detach "$GITHUB_SHA"
       - uses: Swatinem/rust-cache@v2
       - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
       - run: rustup target add x86_64-pc-windows-gnu
@@ -33,9 +40,16 @@ jobs:
   macos:
     runs-on: macos-latest # Apple Silicon
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      # actions/checkout cannot clone this SHA-256 repo; full history and tags
+      # are fetched for the git describe version stamp.
+      - name: checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          git fetch -q --tags origin "+$GITHUB_REF:refs/remotes/origin/ci"
+          git checkout -q --detach "$GITHUB_SHA"
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
       - run: bin/build-linux.sh -o aitc-tower-macos-arm64
