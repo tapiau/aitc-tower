@@ -42,7 +42,7 @@ function placeInFolders(paths) {
   localStorage.setItem(GROUPS_KEY, JSON.stringify({ tree }));
 }
 
-// Lists project folders found in Copilot sessions that are not registered yet and lets the user import them.
+// Lists project folders found in Copilot, Claude and Codex sessions that are not registered yet and lets the user import them.
 export async function openProjectImport(onDone) {
   let info;
   try {
@@ -52,13 +52,38 @@ export async function openProjectImport(onDone) {
     return;
   }
   if (!info.candidates?.length) {
-    toast('No new projects found in Copilot sessions', 'info');
+    toast('No new projects found in agent sessions', 'info');
     return;
   }
 
-  const boxes = info.candidates.map((c) => ({ c, box: h('input', { type: 'checkbox', checked: true }) }));
+  const title = (n) => n.charAt(0).toUpperCase() + n.slice(1);
+  const tools = [...new Set(info.candidates.flatMap((c) => Object.keys(c.providers || {})))].sort();
+  const toolBoxes = tools.map((name) => ({ name, box: h('input', { type: 'checkbox', checked: true }) }));
+  const chosen = () => toolBoxes.filter(({ box }) => box.checked).map(({ name }) => name);
+  const count = h('span');
+  const boxes = info.candidates.map((c) => {
+    const box = h('input', { type: 'checkbox', checked: true });
+    const sessions = h('span', { class: 'muted' });
+    const row = h('label', { class: 'import-row', title: c.path }, box, h('strong', null, c.name), h('span', { class: 'muted' }, c.path), sessions);
+    return { c, box, row, sessions };
+  });
   const toggleAll = h('input', { type: 'checkbox', checked: true });
-  toggleAll.addEventListener('change', () => boxes.forEach(({ box }) => (box.checked = toggleAll.checked)));
+  // Shows only folders with sessions of the chosen tools; hidden ones are not imported.
+  const refresh = () => {
+    const on = chosen();
+    let shown = 0;
+    for (const b of boxes) {
+      const n = on.reduce((sum, t) => sum + (b.c.providers?.[t] || 0), 0);
+      b.row.hidden = !n;
+      if (n) shown++;
+      const per = Object.entries(b.c.providers || {}).filter(([t]) => on.includes(t)).map(([t, k]) => `${title(t)} ${k}`).join(', ');
+      b.sessions.textContent = `${n} session${n === 1 ? '' : 's'} (${per}) · ${timeAgo(b.c.last_used)}`;
+    }
+    count.textContent = `Found ${shown} folder(s) used in your agent sessions. Choose which to add as projects.`;
+  };
+  toolBoxes.forEach(({ box }) => box.addEventListener('change', refresh));
+  toggleAll.addEventListener('change', () => boxes.forEach(({ box, row }) => !row.hidden && (box.checked = toggleAll.checked)));
+  refresh();
   const byFolder = h('input', { type: 'checkbox' });
   const submit = async (paths) => {
     try {
@@ -73,21 +98,16 @@ export async function openProjectImport(onDone) {
   };
   const { close } = modal(
     'import-modal',
-    h('h3', null, 'Import projects from Copilot sessions'),
-    h('p', { class: 'muted' }, `Found ${info.candidates.length} folder(s) used in your Copilot sessions. Choose which to add as projects.`),
+    h('h3', null, 'Import projects from agent sessions'),
+    h('div', { style: { display: 'flex', gap: '16px', alignItems: 'center' } }, 'Tools:', ...toolBoxes.map(({ name, box }) => h('label', { class: 'check' }, box, ` ${title(name)}`))),
+    h('p', { class: 'muted' }, count),
     h('label', { class: 'check' }, toggleAll, ' Select all'),
-    h(
-      'div',
-      { class: 'import-list' },
-      ...boxes.map(({ c, box }) =>
-        h('label', { class: 'import-row', title: c.path }, box, h('strong', null, c.name), h('span', { class: 'muted' }, c.path), h('span', { class: 'muted' }, `${c.sessions} session${c.sessions === 1 ? '' : 's'} · ${timeAgo(c.last_used)}`)),
-      ),
-    ),
+    h('div', { class: 'import-list' }, ...boxes.map(({ row }) => row)),
     h('label', { class: 'check', title: 'Creates nested folders from the directory structure' }, byFolder, ' Put into folders based on paths'),
     h(
       'div',
       { class: 'folder-bar' },
-      h('button', { class: 'btn primary', type: 'button', onclick: () => submit(boxes.filter(({ box }) => box.checked).map(({ c }) => c.path)) }, 'Import selected'),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => submit(boxes.filter(({ box, row }) => box.checked && !row.hidden).map(({ c }) => c.path)) }, 'Import selected'),
       h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'),
     ),
   );

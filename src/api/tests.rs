@@ -322,6 +322,7 @@ async fn claude_import_candidates() {
     assert_eq!(c.len(), 1, "{c:?}");
     assert_eq!(c[0]["path"], new_repo.display().to_string());
     assert_eq!(c[0]["sessions"], 2);
+    assert_eq!(c[0]["providers"], serde_json::json!({"claude": 2}));
     assert_eq!(c[0]["name"], crate::paths::base(&new_repo.display().to_string()));
 }
 

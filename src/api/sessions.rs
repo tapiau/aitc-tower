@@ -45,6 +45,7 @@ pub fn sort_newest(list: &mut [Session]) {
 pub struct CwdRow {
     pub row: SessionCwd,
     pub active: bool,
+    pub provider: String,
 }
 
 #[derive(Serialize)]
@@ -135,10 +136,11 @@ impl Server {
                 vec![]
             })
             .into_iter()
-            .map(|row| CwdRow { row, active: false })
+            .map(|row| CwdRow { row, active: false, provider: "copilot".into() })
             .collect();
         rows.extend(self.other_sessions("").into_iter().map(|s| CwdRow {
             active: s.status == STATUS_ACTIVE,
+            provider: s.provider,
             row: SessionCwd { id: s.id, cwd: s.cwd, updated_at: s.updated_at },
         }));
         rows.sort_by_key(|r| std::cmp::Reverse(parse_time(&r.row.updated_at)));
@@ -322,8 +324,14 @@ pub fn import_sessions(s: &Server, r: &Req) -> Response {
             return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("failed to list {name} sessions: {e}"));
         }
     };
-    let rows: Vec<SessionCwd> =
-        sessions.iter().map(|ss| SessionCwd { id: ss.id.clone(), cwd: ss.cwd.clone(), updated_at: ss.updated_at.clone() }).collect();
+    let rows: Vec<CwdRow> = sessions
+        .iter()
+        .map(|ss| CwdRow {
+            row: SessionCwd { id: ss.id.clone(), cwd: ss.cwd.clone(), updated_at: ss.updated_at.clone() },
+            active: false,
+            provider: name.into(),
+        })
+        .collect();
     let candidates: Vec<Candidate> = s.candidates_from(&rows);
     ok(&json!({
         "imported": sessions.len(),

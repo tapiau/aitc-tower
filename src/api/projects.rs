@@ -1,9 +1,10 @@
 //! Projects: the CLI's data.db list plus custom ones, their order, import and purge.
 
+use super::sessions::CwdRow;
 use super::{Req, Server, WORKERS, err, ok, reply, same_key, store_error, tri, valid_key};
 use crate::pathmatch::within;
 use crate::paths;
-use crate::store::{Project, STATUS_ACTIVE, SessionCwd};
+use crate::store::{Project, STATUS_ACTIVE};
 use crate::util::{parallel_map, parse_time};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -20,6 +21,8 @@ pub struct Candidate {
     pub name: String,
     pub sessions: usize,
     pub last_used: String,
+    /// Sessions per tool (copilot, claude, codex).
+    pub providers: BTreeMap<String, usize>,
 }
 
 impl Server {
@@ -74,17 +77,16 @@ impl Server {
 
     /// Project roots found in sessions of all providers that are not registered yet.
     fn candidates(&self) -> Vec<Candidate> {
-        let rows: Vec<SessionCwd> = self.session_cwds(0).into_iter().map(|r| r.row).collect();
-        self.candidates_from(&rows)
+        self.candidates_from(&self.session_cwds(0))
     }
 
     /// Groups session cwds (newest first) by project root.
-    pub fn candidates_from(&self, rows: &[SessionCwd]) -> Vec<Candidate> {
-        let cwds: Vec<&str> = rows.iter().map(|r| r.cwd.as_str()).collect();
+    pub fn candidates_from(&self, rows: &[CwdRow]) -> Vec<Candidate> {
+        let cwds: Vec<&str> = rows.iter().map(|r| r.row.cwd.as_str()).collect();
         let keys = self.cwd_keys(&cwds);
         let known: HashSet<String> = self.all_projects().iter().map(|p| paths::resolve(&p.main_repo_path)).collect();
         let mut by_path: BTreeMap<String, Candidate> = BTreeMap::new();
-        for row in rows {
+        for CwdRow { row, provider, .. } in rows {
             let root = keys.get(&row.cwd).cloned().unwrap_or_else(|| row.cwd.clone());
             if !paths::is_abs(&root) {
                 continue;
@@ -97,10 +99,12 @@ impl Server {
                 if !std::path::Path::new(&root).is_dir() {
                     continue;
                 }
-                let c = Candidate { path: root.clone(), name: paths::base(&root), sessions: 0, last_used: row.updated_at.clone() };
+                let c = Candidate { path: root.clone(), name: paths::base(&root), sessions: 0, last_used: row.updated_at.clone(), providers: BTreeMap::new() };
                 by_path.insert(root.clone(), c);
             }
-            by_path.get_mut(&root).expect("inserted").sessions += 1;
+            let c = by_path.get_mut(&root).expect("inserted");
+            c.sessions += 1;
+            *c.providers.entry(if provider.is_empty() { "copilot".into() } else { provider.clone() }).or_default() += 1;
         }
         let mut out: Vec<Candidate> = by_path.into_values().collect();
         out.sort_by(|a, b| b.last_used.cmp(&a.last_used));

@@ -23,7 +23,7 @@ const SHORTCUTS = [
 ];
 
 const FEATURES = [
-  ['Projects', 'Add a folder with +, group projects into folders with 🗀 and drag them to reorder. A green dot means an agent is working there. Settings → Projects imports folders from your Copilot sessions.'],
+  ['Projects', 'Add a folder with +, group projects into folders with 🗀 and drag them to reorder. A green dot means an agent is working there. Settings → Projects imports folders from your Copilot, Claude and Codex sessions.'],
   ['Sessions', 'Copilot, Claude and Codex sessions in one list. Filter by text, status or PR/issue, sort them and pin (📌) the ones you need. “Search content” does a full-text search of Copilot history. A coloured left edge marks a session with replies you did not read.'],
   ['New session', '“+ New Session” starts a CLI in a folder with an optional name and agent. Tick “In new worktree” to run it in a new git worktree on its own branch (named after the session when you give a name). Settings → General and the backend tabs set the first prompt.'],
   ['Session detail', 'Shows the history and checkpoints. ⬇ .md saves an agent reply as Markdown. Use the buttons to open the session in a terminal or editor and to create or remove a git worktree; while it exists, prompts, the terminal and editors run in it. Drag the panel edge to resize it, or double-click it to collapse.'],
