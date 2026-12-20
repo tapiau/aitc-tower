@@ -526,11 +526,23 @@ async fn send_new_session_in_worktree() {
     assert!(regex::Regex::new(r"^aitc-tower/fix-login-bug-[0-9a-f]{8}$").unwrap().is_match(&b.branch_name), "branch {}", b.branch_name);
     assert_eq!(s.rw.session_homes.get().get(ID).map(String::as_str), Some(&*r.to_string()));
 
+    // Removed with the branch kept, the worktree can be made again: the session's
+    // cwd is the removed worktree, so the repository comes from its home; the
+    // second round reuses the kept aitc-tower/<id> branch.
+    let url = format!("/api/sessions/{ID}/worktree");
+    for round in 0..2 {
+        let (code, out) = request(&s, "DELETE", &url, "{}").await;
+        assert_eq!(code, StatusCode::OK, "round {round} remove: {out}");
+        let (code, out) = request(&s, "POST", &url, "{}").await;
+        assert_eq!(code, StatusCode::CREATED, "round {round} create: {out}");
+    }
+    assert_eq!(s.rw.bindings.by_session(ID).unwrap().branch_name, "aitc-tower/c1a0de00");
+
     // The fake copilot creates no session: its worktree and branch go away.
     let (code, out) = request(&s, "POST", "/api/sessions/send", &format!(r#"{{"prompt":"x","cwd":"{r}","worktree":true}}"#)).await;
     assert_eq!(code, StatusCode::OK, "{out}");
     assert_eq!(git(&["worktree", "list"]).lines().count(), 2, "main + the bound worktree");
-    assert_eq!(git(&["branch", "--list", "aitc-tower/*"]).lines().count(), 1);
+    assert_eq!(git(&["branch", "--list", "aitc-tower/*"]).lines().count(), 2, "the kept send branch + the session's");
 
     let (code, _) = request(&s, "POST", "/api/sessions/send", &format!(r#"{{"prompt":"x","cwd":"{}","worktree":true}}"#, tmpdir().display())).await;
     assert_eq!(code, StatusCode::BAD_REQUEST, "non-git cwd");

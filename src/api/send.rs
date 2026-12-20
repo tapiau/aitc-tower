@@ -108,7 +108,7 @@ impl Server {
                 prefix = format!("{name}-{prefix}");
             }
             let wt = self.new_worktree(&body.cwd, &prefix).ok_or_else(|| err(StatusCode::BAD_REQUEST, "cwd is not in a git repository"))?;
-            self.add_worktree(&wt)?;
+            self.add_worktree(&wt, false)?;
             // ponytail: runs in the worktree root even when cwd is a subdirectory.
             opts.cwd = wt.worktree_path.clone();
             worktree = Some(wt);

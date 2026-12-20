@@ -96,9 +96,10 @@ impl Git {
         b
     }
 
-    /// Creates branch from HEAD of repo and checks it out at path.
-    pub fn worktree_add(&self, repo: &str, path: &str, branch: &str) -> Result<(), String> {
-        run(repo, WRITE_TIMEOUT, &["worktree", "add", "-b", branch, path, "HEAD"]).map(drop)
+    /// Checks out branch at path, creating it from HEAD of repo when new.
+    pub fn worktree_add(&self, repo: &str, path: &str, branch: &str, new: bool) -> Result<(), String> {
+        let args: &[&str] = if new { &["worktree", "add", "-b", branch, path, "HEAD"] } else { &["worktree", "add", path, branch] };
+        run(repo, WRITE_TIMEOUT, args).map(drop)
     }
 
     /// Removes the worktree at path; force also discards local changes.
@@ -263,7 +264,7 @@ mod tests {
         assert_eq!(g.active_branch(&root).as_deref(), Some("main"));
         assert!(g.project_key("/").is_none() || g.project_key("/") != Some(root.clone()));
         let wt = format!("{root}-wt");
-        g.worktree_add(&root, &wt, "aitc-tower/x").unwrap();
+        g.worktree_add(&root, &wt, "aitc-tower/x", true).unwrap();
         assert_eq!(Git::new().project_key(&wt).as_deref(), Some(root.as_str()));
         assert!(g.branch_exists(&root, "aitc-tower/x") && !g.branch_exists(&root, "nope"));
         assert!(g.is_ancestor(&root, "aitc-tower/x", "HEAD"));

@@ -51,7 +51,8 @@ the session (`copilot`, `claude -p`, `codex exec`); the terminal button resumes 
 A session with a worktree (**Create worktree**) runs there: prompts, terminal and editors use the
 worktree path. After **Remove worktree** it goes back to its original directory. Copilot saves the
 worktree as its own cwd, so AiTC Tower remembers the original in `~/.aitc-tower/session-homes.json`
-and passes `-C` on the next resume.
+and passes `-C` on the next resume. **Create worktree** uses the branch `aitc-tower/<session-id-prefix>`;
+if an earlier **Remove worktree** kept that branch, the new worktree checks it out again.
 A new session can start in its own worktree (**In new worktree** next to **Start**): AiTC Tower
 creates the branch `aitc-tower/<random>` (`aitc-tower/<name-slug>-<random>` for a named session) and its worktree, runs the CLI there and binds the worktree
 to the session it created. The requested directory becomes the session's home. If no session

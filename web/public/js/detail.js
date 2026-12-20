@@ -377,7 +377,8 @@ async function removeWorktree(id, w, force, deleteBranch) {
     await api('DELETE', `/api/sessions/${enc(id)}/worktree`, { force, deleteBranch });
     toast('Worktree removed', 'success');
   } catch (e) {
-    toast(e.status === 409 ? 'Worktree has uncommitted changes — tick "Force remove"' : e.message, 'error', 6000);
+    const dirty = e.status === 409 && e.payload?.error === 'dirty';
+    toast(dirty ? 'Worktree has uncommitted changes — tick "Force remove"' : e.message, 'error', 6000);
   }
   loadWorktree(id);
 }

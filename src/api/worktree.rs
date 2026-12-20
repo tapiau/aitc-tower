@@ -74,13 +74,15 @@ impl Server {
         Some(Binding { worktree_path: paths::clean(&path), project_key: key, branch_name: format!("aitc-tower/{prefix}"), ..Default::default() })
     }
 
-    /// Creates the branch and worktree; on failure returns the error reply.
-    pub fn add_worktree(&self, b: &Binding) -> Result<(), Response> {
-        if self.git.branch_exists(&b.project_key, &b.branch_name) {
+    /// Creates the worktree on a new branch, or on the existing one when reuse
+    /// is set; returns whether the branch was reused, or the error reply.
+    pub fn add_worktree(&self, b: &Binding, reuse: bool) -> Result<bool, Response> {
+        let exists = self.git.branch_exists(&b.project_key, &b.branch_name);
+        if exists && !reuse {
             return Err(err(StatusCode::CONFLICT, "branch-exists"));
         }
         std::fs::create_dir_all(paths::dir(&b.worktree_path)).map_err(|e| internal("worktree mkdir", e))?;
-        self.git.worktree_add(&b.project_key, &b.worktree_path, &b.branch_name).map_err(|e| {
+        self.git.worktree_add(&b.project_key, &b.worktree_path, &b.branch_name, !exists).map(|()| exists).map_err(|e| {
             eprintln!("api: worktree add: {e}");
             err(StatusCode::INTERNAL_SERVER_ERROR, "worktree-add-failed")
         })
@@ -112,19 +114,24 @@ pub fn create(s: &Server, r: &Req) -> Response {
     if let Some(b) = s.rw.bindings.by_session(&ss.id) {
         return ok(&s.worktree_info(&b));
     }
-    let Some(mut b) = s.new_worktree(&ss.cwd, &id_prefix(&ss.id)) else { return err(StatusCode::BAD_REQUEST, "invalid-project") };
+    // The home, not ss.cwd: that may still be an earlier, removed worktree.
+    let home = s.work_dir(&ss);
+    let Some(mut b) = s.new_worktree(&home, &id_prefix(&ss.id)) else { return err(StatusCode::BAD_REQUEST, "invalid-project") };
     if let Some(other) = s.rw.bindings.by_path(&b.worktree_path) {
         return reply(StatusCode::CONFLICT, &json!({"error": "already-bound", "boundSessionId": other.session_id}));
     }
-    tri!(s.add_worktree(&b));
+    // The session's branch kept by an earlier removal is checked out again.
+    let reused = tri!(s.add_worktree(&b, true));
     b.session_id = ss.id.clone();
-    // A home left from an earlier worktree is kept: ss.cwd may still be that worktree.
-    if !s.rw.session_homes.get().contains_key(&ss.id) && !ss.cwd.is_empty()
-        && let Err(e) = s.rw.session_homes.set(&ss.id, &ss.cwd) {
-            eprintln!("api: store session home: {e}");
-        }
+    if let Err(e) = s.rw.session_homes.set(&ss.id, &home) {
+        eprintln!("api: store session home: {e}");
+    }
     if let Err(e) = s.rw.bindings.bind(&b) {
-        s.drop_worktree(&b, true);
+        if !reused {
+            s.drop_worktree(&b, true);
+        } else if let Err(e) = s.git.worktree_remove(&b.project_key, &b.worktree_path, true) {
+            eprintln!("api: worktree remove: {e}");
+        }
         return match e {
             jsonstore::Error::AlreadyBound(id) => reply(StatusCode::CONFLICT, &json!({"error": "already-bound", "boundSessionId": id})),
             e => store_error(e),
