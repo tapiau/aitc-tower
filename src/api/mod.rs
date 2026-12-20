@@ -51,6 +51,8 @@ pub struct Server {
     /// Running /api/sessions/send streams; a restart waits for them.
     sends: Arc<AtomicI32>,
     restarting: Arc<AtomicBool>,
+    /// Starts the replacement server (a fake in tests).
+    restart: fn(u16) -> std::io::Result<()>,
 }
 
 /// What a blocking handler gets from the request.
@@ -162,6 +164,7 @@ impl Server {
             prompt_cache: Mutex::new(HashMap::new()),
             sends: Arc::new(AtomicI32::new(0)),
             restarting: Arc::new(AtomicBool::new(false)),
+            restart: crate::launch::restart,
         }
     }
 
@@ -299,3 +302,5 @@ fn same_key(a: &str, b: &str) -> bool {
     crate::paths::same_dir(a, b)
 }
 
+#[cfg(test)]
+mod tests;

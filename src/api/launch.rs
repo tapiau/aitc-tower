@@ -163,14 +163,14 @@ pub fn restart(s: &Server, _r: &Req) -> Response {
     // the one of an agent that asked for the restart, so it waits for them.
     let pending = s.sends.load(Ordering::SeqCst);
     if s.restarting.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
-        let (port, shutdown, sends, restarting) = (s.port, s.shutdown.clone(), s.sends.clone(), s.restarting.clone());
+        let (port, shutdown, sends, restarting, restart) = (s.port, s.shutdown.clone(), s.sends.clone(), s.restarting.clone(), s.restart);
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(100));
             // ponytail: polling; a send that starts just before the spawn is still cut.
             while sends.load(Ordering::SeqCst) > 0 {
                 std::thread::sleep(Duration::from_millis(500));
             }
-            match l::restart(port) {
+            match restart(port) {
                 Ok(()) => shutdown.notify_one(),
                 Err(e) => {
                     restarting.store(false, Ordering::SeqCst);

@@ -77,13 +77,12 @@ mod tests {
     fn newest_distinct_matching() {
         let p = |t: &str, at: &str| Prompt { text: t.into(), time: at.into() };
         let all = vec![
-            p("Fix the build", "2026-12-19T10:00:00Z"),
-            p("fix tests", "2026-12-19T12:00:00Z"),
-            p("Fix the build", "2026-12-19T13:00:00Z"),
-            p("deploy", "2026-12-19T14:00:00Z"),
-            p("fix old", "ts"),
+            p("stary Żółw", "2026-01-01T00:00:00.123Z"),
+            p("nowy żółw", "2026-02-01T00:00:00Z"),
+            p("stary Żółw", "2026-03-01T00:00:00Z"),
+            p("inny", "2026-04-01T00:00:00Z"),
         ];
-        assert_eq!(newest_matching(all.clone(), " FIX ", 10), vec!["Fix the build", "fix tests", "fix old"]);
-        assert_eq!(newest_matching(all, "", 2), vec!["deploy", "Fix the build"]);
+        assert_eq!(newest_matching(all.clone(), " ŻÓŁW ", 10), vec!["stary Żółw", "nowy żółw"]);
+        assert_eq!(newest_matching(all, "", 1), vec!["inny"]);
     }
 }
