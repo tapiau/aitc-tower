@@ -9,14 +9,14 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 /// Invalidates the on-disk cache: bump it whenever the parser changes what it extracts.
-const CACHE_VERSION: i64 = 1;
+const CACHE_VERSION: i64 = 2;
 /// Go's zero time as a Unix timestamp, for lines without a timestamp.
 const ZERO_UNIX: i64 = -62_135_596_800;
 /// The values `claude --effort` accepts.
 const EFFORTS: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 /// Pick the lines read_session uses; the rest (request blobs, attachments,
 /// snapshots) is most of a file and is never decoded.
-const MARKERS: &[&str] = &[r#""type":"user""#, r#""type":"assistant""#, r#""aiTitle""#];
+const MARKERS: &[&str] = &[r#""type":"user""#, r#""type":"assistant""#, r#""aiTitle""#, r#""customTitle""#];
 
 pub struct ClaudeProvider {
     projects_dir: PathBuf,
@@ -30,6 +30,8 @@ pub struct ClaudeProvider {
 struct SessionFile {
     cwd: String,
     title: String,
+    /// Set by `claude --name` or /rename; beats the AI title.
+    custom_title: String,
     turns: Vec<(String, String, i64)>, // role, text, unix timestamp
 }
 
@@ -42,6 +44,8 @@ struct Line {
     cwd: String,
     #[serde(rename = "aiTitle")]
     ai_title: String,
+    #[serde(rename = "customTitle")]
+    custom_title: String,
     message: Message,
 }
 
@@ -107,7 +111,7 @@ fn read_meta(f: &FileRef) -> std::io::Result<SessionMeta> {
         path: f.path.to_string_lossy().into_owned(),
         session_id: f.path.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
         cwd: s.cwd,
-        title: s.title,
+        title: if s.custom_title.is_empty() { s.title } else { s.custom_title },
         created: f.modified,
         updated: f.modified,
         turn_count: s.turns.len() as i64,
@@ -139,6 +143,9 @@ fn read_session(path: &Path) -> std::io::Result<SessionFile> {
         }
         if !l.ai_title.is_empty() {
             f.title = l.ai_title; // last one wins
+        }
+        if !l.custom_title.is_empty() {
+            f.custom_title = l.custom_title;
         }
         if l.typ != "user" && l.typ != "assistant" {
             return;
@@ -301,6 +308,8 @@ not json
         let p = provider(d.path());
         assert_eq!(p.get_session("prompt").unwrap().name, "fix the bug");
         assert_eq!(p.get_session("empty").unwrap().name, "empty");
+        write_session(d.path(), "d", "named", &(r#"{"type":"custom-title","customTitle":"session naming","sessionId":"named"}"#.to_string() + "\n" + FIXTURE));
+        assert_eq!(p.get_session("named").unwrap().name, "session naming");
         let s = p.get_session("s").unwrap();
         assert!(s.turn_count == 1 && s.cwd == "/w");
         assert_eq!(s.summary.unwrap().chars().count(), 200);

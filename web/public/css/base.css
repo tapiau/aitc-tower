@@ -115,7 +115,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .filters input[type=search] { flex: 1; min-width: 160px; }
 .new-session { background: var(--bg-secondary); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .new-session #new-cwd { flex: 2; min-width: 200px; }
-.new-session #new-name { flex: 1; min-width: 120px; }
+.new-session #new-name { flex: 1 1 100%; font-size: 1.05em; padding: 8px 10px; }
 .main-foot { border-top: 1px solid var(--border); padding: 8px 16px; display: grid; gap: 8px; background: var(--bg-secondary); }
 .main-foot:not(:has(.detail-actions, .worktree)) { display: none; }
 .main-foot .worktree { margin-bottom: 0; }

@@ -59,8 +59,8 @@
         <label class="check" id="content-label" hidden><input type="checkbox" id="filter-content"> Search content</label>
       </div>
       <div class="new-session" id="new-session-bar" hidden>
-        <input type="text" id="new-cwd" placeholder="Working directory (absolute path)" autocomplete="off">
-        <input type="text" id="new-name" placeholder="Name (optional)" autocomplete="off">
+        <input type="text" id="new-name" placeholder="Session name (optional)" aria-label="Session name" autocomplete="off">
+        <input type="text" id="new-cwd" placeholder="Working directory (absolute path)" aria-label="Working directory" autocomplete="off">
         <select id="new-provider" aria-label="CLI"></select>
         <select id="new-agent" aria-label="Agent"></select>
         <label class="check" title="Start the session in a new git worktree (branch aitc-tower/…)"><input type="checkbox" id="new-worktree"> In new worktree</label>

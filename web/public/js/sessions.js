@@ -221,7 +221,12 @@ function initNewSession() {
     fillAgents($('#new-agent'));
     const project = state.projects.find((p) => p.main_repo_path === state.filters.project);
     $('#new-cwd').value = project?.main_repo_path || state.detail?.cwd || '';
-    $('#new-cwd').focus();
+    $('#new-name').value = '';
+    $('#new-name').focus();
+  });
+  bar.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('input[type=text]')) $('#new-start').click();
+    if (e.key === 'Escape') bar.hidden = true;
   });
   $('#new-cancel').addEventListener('click', () => (bar.hidden = true));
   $('#new-start').addEventListener('click', async () => {
