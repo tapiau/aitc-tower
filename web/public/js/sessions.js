@@ -108,6 +108,7 @@ function card(s) {
       h('span', { class: `status-dot status-${s.status}`, title: s.status }),
       h('span', { class: 'card-name' }, sessionName(s)),
       unread ? h('span', { class: 'session-unread-badge' }, 'New') : null,
+      h('button', { class: 'pin-btn', title: 'Rename', 'aria-label': 'Rename', onclick: (e) => (e.stopPropagation(), renameSession(s.id)) }, '✎'),
       h('button', { class: `pin-btn${pinned ? ' pinned' : ''}`, title: pinned ? 'Unpin' : 'Pin', 'aria-label': 'Pin', onclick: (e) => (e.stopPropagation(), togglePin(s.id)) }, '📌'),
     ),
     h(
@@ -123,6 +124,12 @@ function card(s) {
     refs.length ? h('div', { class: 'card-refs' }, ...refs) : null,
     snippet || (s.last_assistant_preview ? h('div', { class: 'card-preview' }, s.last_assistant_preview) : null),
   );
+}
+
+// Reuses the detail header's rename field.
+async function renameSession(id) {
+  if (state.selectedId !== id || !state.detail) await selectSession(id);
+  $('#detail-header button[title="Rename session"]')?.click();
 }
 
 async function togglePin(id) {
