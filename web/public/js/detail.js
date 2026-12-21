@@ -182,7 +182,11 @@ const agentName = () => AGENT_NAMES[state.detail?.provider] || 'Copilot';
 
 function assistantTurn(text, ts) {
   const body = h('div', { class: 'turn-text md' });
-  trustedHtml(body, renderMarkdown(truncate(String(text), 3000)));
+  const id = state.detail?.id;
+  const imageUrl = id ? (p) => `/api/sessions/${enc(id)}/image?path=${encodeURIComponent(p)}` : null;
+  trustedHtml(body, renderMarkdown(truncate(String(text), 3000), { imageUrl }));
+  // a mentioned image that does not exist (or no longer does) shows nothing
+  body.addEventListener('error', (e) => e.target.closest?.('.md-img')?.remove(), true);
   const dl = h('button', { class: 'turn-dl', title: 'Download as Markdown', onclick: () => downloadMarkdown(text, ts) }, '⬇ .md');
   return h('div', { class: 'turn assistant' }, h('div', { class: 'turn-meta' }, agentName(), ts ? h('span', { class: 'muted' }, ` · ${timeAgo(ts)}`) : null, dl), body);
 }

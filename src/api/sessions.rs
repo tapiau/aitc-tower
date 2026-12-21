@@ -312,6 +312,59 @@ pub fn files(s: &Server, r: &Req) -> Response {
     ok(&json!({"files": files}))
 }
 
+/// Serves a png/jpg/svg the session mentions; a relative path is resolved in
+/// the session's work dir. Only image types, so the chat can show charts.
+pub fn image(s: &Server, r: &Req) -> Response {
+    use axum::http::header;
+    use axum::response::IntoResponse;
+    let id = r.param("id");
+    if !store::valid_session_id(id) {
+        return err(StatusCode::BAD_REQUEST, "invalid session id");
+    }
+    let rel = std::path::Path::new(r.query("path"));
+    let Some(mime) = image_mime(rel) else { return err(StatusCode::BAD_REQUEST, "not a png/jpg/svg") };
+    let path = if rel.is_absolute() {
+        rel.to_path_buf()
+    } else {
+        let ss = match s.lookup_session(id) {
+            Ok(ss) => ss,
+            Err(e) if is_not_found(&e) => return err(StatusCode::NOT_FOUND, "session not found"),
+            Err(e) => return internal("get session", e),
+        };
+        std::path::Path::new(&s.work_dir(&ss)).join(rel)
+    };
+    match std::fs::metadata(&path) {
+        Ok(m) if m.is_file() && m.len() <= MAX_IMAGE_BYTES => {}
+        Ok(m) if m.is_file() => return err(StatusCode::PAYLOAD_TOO_LARGE, "image too large"),
+        _ => return err(StatusCode::NOT_FOUND, "image not found"),
+    }
+    match std::fs::read(&path) {
+        // The sandbox CSP keeps scripts in an SVG opened directly from running on this origin.
+        Ok(bytes) => (
+            [
+                (header::CONTENT_TYPE, mime),
+                (header::CONTENT_SECURITY_POLICY, "sandbox; default-src 'none'; style-src 'unsafe-inline'"),
+                (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                (header::CACHE_CONTROL, "no-cache"),
+            ],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => err(StatusCode::NOT_FOUND, "image not found"),
+    }
+}
+
+const MAX_IMAGE_BYTES: u64 = 20 << 20;
+
+fn image_mime(p: &std::path::Path) -> Option<&'static str> {
+    match p.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "svg" => Some("image/svg+xml"),
+        _ => None,
+    }
+}
+
 /// Lists one provider's sessions and the project roots they use that are not
 /// registered yet.
 pub fn import_sessions(s: &Server, r: &Req) -> Response {

@@ -24,6 +24,17 @@ test('markdown links allow only http(s)/mailto', () => {
   assert.ok(!/onmouseover="/.test(inj));
 });
 
+test('markdown images: local paths only through imageUrl, once per reply', () => {
+  const imageUrl = (p) => `/img?path=${encodeURIComponent(p)}`;
+  assert.ok(!renderMarkdown('![c](out/c.png) `out/c.png`').includes('<img'));
+  const html = renderMarkdown('Saved `out/c.png`, see ![chart](out/c.png) and `notes.txt`', { imageUrl });
+  assert.equal(html.match(/<img /g).length, 1);
+  assert.match(html, /<img src="\/img\?path=out%2Fc.png" alt="out\/c.png"/);
+  assert.match(renderMarkdown('![a](https://x/y.svg)'), /<img src="https:\/\/x\/y.svg"/);
+  assert.ok(!renderMarkdown('![a](javascript:alert(1).png)', { imageUrl }).includes('<img'));
+  assert.ok(!/<img[^>]*"[^>]*onerror/.test(renderMarkdown('`a"onerror=x.png`', { imageUrl })));
+});
+
 test('markdown blocks', () => {
   const md = '# T\n\n- a\n- b\n  - c\n\n1. x\n2. y\n\n> q\n\n---\n\n| h1 | h2 |\n|---|:-:|\n| 1 | 2 |\n\n**b** *i* `<c>` ~~d~~';
   const html = renderMarkdown(md);
