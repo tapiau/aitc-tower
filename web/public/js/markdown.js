@@ -11,8 +11,29 @@ const LIST = /^( *)([-*+]|\d{1,9}[.)])\s+(.*)$/;
 const TABLE_SEP = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
 const SAFE_URL = /^(https?:\/\/|mailto:)/i;
 
-export function renderMarkdown(src) {
-  return blocks(String(src ?? '').replace(/\r\n?/g, '\n').replace(/\u0000/g, ''));
+const IMAGE_PATH = /^[\w./@+-][^\s$`'"]*\.(png|jpe?g|svg)$/i;
+
+// Set for one render: maps a local image path to its URL; null shows no images.
+let imageUrl = null;
+let shown = null;
+
+// opts.imageUrl(path) turns local image paths (![](path) or `path.png`) into inline images.
+export function renderMarkdown(src, opts = {}) {
+  imageUrl = opts.imageUrl ?? null;
+  shown = new Set();
+  try {
+    return blocks(String(src ?? '').replace(/\r\n?/g, '\n').replace(/\u0000/g, ''));
+  } finally {
+    imageUrl = shown = null;
+  }
+}
+
+// An <img> linking to the full image; each path once per render.
+function image(path, alt) {
+  const url = SAFE_URL.test(path) ? path : IMAGE_PATH.test(path) && imageUrl ? imageUrl(path) : null;
+  if (!url || shown.has(url)) return '';
+  shown.add(url);
+  return `<a class="md-img" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(url)}" alt="${esc(alt)}" loading="lazy"></a>`;
 }
 
 const startsBlock = (l) => FENCE.test(l) || HEADING.test(l) || HR.test(l) || QUOTE.test(l) || LIST.test(l);
@@ -162,10 +183,17 @@ function emphasis(s) {
 function inline(src) {
   const toks = [];
   const keep = (html) => `\u0000${toks.push(html) - 1}\u0000`;
-  let s = src.replace(/(`+)(.+?)\1(?!`)/gs, (_, __, c) => keep(`<code>${esc(c.replace(/^ (.*) $/s, '$1'))}</code>`));
+  let s = src.replace(/(`+)(.+?)\1(?!`)/gs, (_, __, c) => {
+    const code = c.replace(/^ (.*) $/s, '$1');
+    return keep(`<code>${esc(code)}</code>${IMAGE_PATH.test(code) ? image(code, code) : ''}`);
+  });
   s = esc(s);
   s = s.replace(/\\([\\`*_{}[\]()#+.!|~-])/g, (_, c) => keep(c));
-  s = s.replace(/!?\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;.*?&quot;)?\)/g, (_, text, url) =>
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;.*?&quot;)?\)/g, (_, alt, url) => {
+    const raw = url.replace(/&amp;/g, '&');
+    return keep(image(raw, alt.replace(/&amp;/g, '&')) || esc(alt || raw));
+  });
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;.*?&quot;)?\)/g, (_, text, url) =>
     SAFE_URL.test(url) ? keep(`<a href="${url}" target="_blank" rel="noopener noreferrer">${emphasis(text)}</a>`) : text);
   s = s.replace(
     /(^|[\s(])(https?:\/\/(?:(?!&lt;|&gt;|&quot;)[^\s\u0000])+?)(?=[.,;:!?)]*(?:\s|$|&lt;|&gt;|&quot;))/g,

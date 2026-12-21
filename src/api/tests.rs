@@ -263,6 +263,20 @@ async fn claude_session_in_session_features() {
     assert_eq!(sum["activeSessionIds"], json!([CLAUDE_ID]));
 }
 
+#[tokio::test]
+async fn session_image() {
+    let env = Env::new();
+    let (s, repo) = merged_server(&env);
+    std::fs::write(repo.join("c.svg"), "<svg/>").unwrap();
+    std::fs::write(repo.join("c.txt"), "secret").unwrap();
+    let (code, body) = request(&s, "GET", &format!("/api/sessions/{CLAUDE_ID}/image?path=c.svg"), "").await;
+    assert_eq!((code, body.as_str()), (StatusCode::OK, "<svg/>"));
+    let abs = repo.join("c.svg").display().to_string().replace('/', "%2F");
+    assert_eq!(request(&s, "GET", &format!("/api/sessions/{CLAUDE_ID}/image?path={abs}"), "").await.0, StatusCode::OK);
+    assert_eq!(request(&s, "GET", &format!("/api/sessions/{CLAUDE_ID}/image?path=c.txt"), "").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(request(&s, "GET", &format!("/api/sessions/{CLAUDE_ID}/image?path=no.png"), "").await.0, StatusCode::NOT_FOUND);
+}
+
 fn form_urlencoded_path(p: &FsPath) -> String {
     p.display().to_string().replace('/', "%2F")
 }

@@ -192,6 +192,8 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
 .md p, .md ul, .md ol, .md pre, .md blockquote, .md table { margin: 0 0 8px; }
+.md .md-img { display: block; margin: 6px 0; }
+.md .md-img img { max-width: 100%; max-height: 480px; border: 1px solid var(--border); border-radius: 4px; background: #fff; }
 .md ul, .md ol { padding-left: 22px; }
 .md h1, .md h2, .md h3, .md h4 { margin: 12px 0 6px; line-height: 1.25; }
 .md h1 { font-size: 1.3em; } .md h2 { font-size: 1.2em; } .md h3 { font-size: 1.1em; } .md h4, .md h5, .md h6 { font-size: 1em; }
@@ -225,6 +227,10 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
   background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
 }
 .mcp-list label { display: flex; gap: 6px; align-items: center; padding: 2px 0; white-space: nowrap; }
+.chat-queue { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.chat-queue .queued { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px dashed var(--border); border-radius: 4px; font-size: 12px; }
+.chat-queue .queued span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-queue .btn { padding: 1px 8px; font-size: 12px; }
 .chat-input-wrap { position: relative; display: flex; gap: 8px; align-items: flex-end; }
 .chat-input-wrap textarea { flex: 1; resize: none; max-height: 120px; overflow-y: auto; }
 .mention-popup {

@@ -191,6 +191,7 @@ impl Server {
             .route("/api/prompts", g(prompts::prompts))
             .route("/api/sessions/{id}", g(sessions::detail))
             .route("/api/sessions/{id}/files", g(sessions::files))
+            .route("/api/sessions/{id}/image", g(sessions::image))
             .route("/api/sessions/{id}/launch/vscode", post(b(launch::vscode)))
             .route("/api/sessions/{id}/launch/idea", post(b(launch::idea)))
             .route("/api/launch/idea", g(launch::idea_path))

@@ -4,7 +4,7 @@ import { h, $, toast, trustedHtml } from './dom.js';
 import { renderMarkdown } from './markdown.js';
 import { timeAgo, debounce } from './util.js';
 import { loadSessions } from './data.js';
-import { withFailures, sessionName, stripSystemTags, truncate, formatTimer, sessionInProject } from './logic.js';
+import { withFailures, sessionName, stripSystemTags, truncate, formatTimer, sessionInProject, composeNewSessionPrompt } from './logic.js';
 
 const scroller = () => $('#detail-scroll');
 const chrono = () => $('#detail-chrono');
@@ -12,6 +12,8 @@ let inflight = false;
 let queued = false;
 let editor = 'idea';
 const EDITORS = { idea: 'IntelliJ', vscode: 'VS Code' };
+// The new session prompt when settings hide it from the conversation; "" shows all.
+let hiddenPrompt = '';
 
 async function loadEditor(d) {
   const p = state.projects.find((x) => sessionInProject(d, x));
@@ -19,6 +21,12 @@ async function loadEditor(d) {
     const r = await get('/api/settings/resolved' + (p ? '?project=' + enc(p.project_key || p.main_repo_path) : ''));
     const e = r?.launchers?.editor ?? r?.['launchers.editor'];
     editor = EDITORS[e] ? e : 'idea';
+    const hide = (r?.new_session?.hide_prompt ?? r?.['new_session.hide_prompt']) === 'hide';
+    const next = hide ? composeNewSessionPrompt(r, d.provider || 'copilot') : '';
+    if (next !== hiddenPrompt) {
+      hiddenPrompt = next;
+      if (state.selectedId === d.id && state.detail) keepScroll(() => renderChrono(state.detail));
+    }
   } catch {
     editor = 'idea';
   }
@@ -182,7 +190,11 @@ const agentName = () => AGENT_NAMES[state.detail?.provider] || 'Copilot';
 
 function assistantTurn(text, ts) {
   const body = h('div', { class: 'turn-text md' });
-  trustedHtml(body, renderMarkdown(truncate(String(text), 3000)));
+  const id = state.detail?.id;
+  const imageUrl = id ? (p) => `/api/sessions/${enc(id)}/image?path=${encodeURIComponent(p)}` : null;
+  trustedHtml(body, renderMarkdown(truncate(String(text), 3000), { imageUrl }));
+  // a mentioned image that does not exist (or no longer does) shows nothing
+  body.addEventListener('error', (e) => e.target.closest?.('.md-img')?.remove(), true);
   const dl = h('button', { class: 'turn-dl', title: 'Download as Markdown', onclick: () => downloadMarkdown(text, ts) }, '⬇ .md');
   return h('div', { class: 'turn assistant' }, h('div', { class: 'turn-meta' }, agentName(), ts ? h('span', { class: 'muted' }, ` · ${timeAgo(ts)}`) : null, dl), body);
 }
@@ -217,7 +229,8 @@ function renderChrono(d) {
   for (const c of withFailures(d.chronology, d.failures)) {
     if (c.kind === 'failure') items.push(userTurn(c.prompt, c.timestamp), failureTurn(c.message));
     if (c.kind === 'turn') {
-      if (stripSystemTags(c.user_message)) items.push(userTurn(c.user_message, c.timestamp));
+      const text = stripSystemTags(c.user_message);
+      if (text && text !== hiddenPrompt) items.push(userTurn(c.user_message, c.timestamp));
       if (c.assistant_response) items.push(assistantTurn(c.assistant_response, c.timestamp));
     } else if (c.kind === 'file') items.push(fileEvent(c, d.cwd));
   }

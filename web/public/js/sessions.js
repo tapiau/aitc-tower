@@ -232,6 +232,7 @@ function initNewSession() {
   $('#new-start').addEventListener('click', async () => {
     const cwd = $('#new-cwd').value.trim();
     if (!cwd) return toast('Working directory is required', 'error');
+    bar.hidden = true; // before the await: a second click must not start a second session
     const provider = $('#new-provider').value;
     const body = { prompt: await newSessionPrompt(provider, cwd), cwd, provider, ...currentRunOptions() };
     const name = $('#new-name').value.trim();
@@ -239,7 +240,6 @@ function initNewSession() {
     if ($('#new-agent').value && !$('#new-agent').hidden) body.agent = $('#new-agent').value;
     if ($('#new-worktree').checked) body.worktree = true;
     const started = Date.now();
-    bar.hidden = true;
     let dir = cwd;
     const onEvent = (ev) => {
       if (ev.type === 'worktree') dir = ev.data.path;
