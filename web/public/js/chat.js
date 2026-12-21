@@ -52,7 +52,19 @@ export function initChat() {
       cancelEdit(state.selectedId);
       return;
     }
-    if (e.key === 'ArrowUp' && !input.value && queueOf(state.selectedId).length && !editingOf(state.selectedId)) {
+    if (editingOf(state.selectedId)) {
+      const v = input.value;
+      if (e.key === 'ArrowUp' && !v.slice(0, input.selectionStart).includes('\n')) {
+        e.preventDefault();
+        moveEdit(state.selectedId, -1);
+        return;
+      }
+      if (e.key === 'ArrowDown' && !v.slice(input.selectionEnd).includes('\n')) {
+        e.preventDefault();
+        moveEdit(state.selectedId, 1);
+        return;
+      }
+    } else if (e.key === 'ArrowUp' && !input.value && queueOf(state.selectedId).length) {
       e.preventDefault();
       editQueued(state.selectedId, queueOf(state.selectedId).length - 1);
       return;
@@ -161,6 +173,23 @@ function finishEdit(id, prompt) {
   q.body.prompt = prompt;
   setInput(q.stash);
   delete q.stash;
+  renderQueue();
+  sendNextQueued(id);
+}
+
+// Saves the edited row in place and edits its neighbour; past the last row the edit ends.
+function moveEdit(id, dir) {
+  const items = queueOf(id);
+  const i = items.findIndex((q) => q.stash !== undefined);
+  const q = items[i];
+  const j = i + dir;
+  if (j < 0) return;
+  const prompt = input.value.trim() || q.body.prompt;
+  if (j >= items.length) return finishEdit(id, prompt);
+  q.body.prompt = prompt;
+  items[j].stash = q.stash;
+  delete q.stash;
+  setInput(items[j].body.prompt);
   renderQueue();
   sendNextQueued(id);
 }

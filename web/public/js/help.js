@@ -10,7 +10,7 @@ const SHORTCUTS = [
   ]],
   ['Prompt box', [
     [['Enter'], 'Send the prompt, or queue it while the agent works'],
-    [['↑'], 'Edit the last queued prompt (empty prompt box); Enter saves it in place, Esc cancels'],
+    [['↑ ↓'], 'Edit queued prompts: ↑ in an empty prompt box edits the last one, ↑ ↓ move between them; Enter saves in place, Esc cancels'],
     [['Shift', 'Enter'], 'New line'],
     [['@'], 'Mention a file: ↑ ↓ to choose, Enter or Tab to insert'],
     [['Ctrl', 'R'], 'Search your past prompts in this session'],
