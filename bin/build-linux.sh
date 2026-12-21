@@ -30,6 +30,6 @@ AITC_TOWER_VERSION=$(git describe --tags --always 2>/dev/null || echo "dev")
 AITC_TOWER_COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 AITC_TOWER_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
 export AITC_TOWER_VERSION AITC_TOWER_COMMIT AITC_TOWER_BRANCH
-cargo build --release --locked ${target:+--target "$target"}
+cargo build --release --locked ${target:+--target "$target"} ${CARGO_FLAGS:-}
 cp "target/${target:+$target/}release/aitc-tower" "$out"
 echo "built $out"

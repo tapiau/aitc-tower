@@ -23,6 +23,6 @@ esac
 cd "$(dirname "$0")/.."
 bin/build-linux.sh -o target/server.bin
 AITC_TOWER_SERVER_BIN="$PWD/target/server.bin" \
-  cargo build --release --locked --manifest-path win/Cargo.toml --target x86_64-pc-windows-gnu --target-dir target
+  cargo build --release --locked --manifest-path win/Cargo.toml --target x86_64-pc-windows-gnu --target-dir target ${CARGO_FLAGS:-}
 cp target/x86_64-pc-windows-gnu/release/aitc-tower-win.exe "$out"
 echo "built $out"
