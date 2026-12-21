@@ -1,5 +1,5 @@
 import { api, enc, streamSend, ConnectionLostError } from './api.js';
-import { state, bus, drafts } from './state.js';
+import { state, bus, drafts, readJSON } from './state.js';
 import { h, $, toast } from './dom.js';
 import { initMention } from './mention.js';
 import { startPending } from './detail.js';
@@ -77,6 +77,7 @@ export function initChat() {
   sendBtn.addEventListener('click', send);
   window.addEventListener('pagehide', () => drafts.flushAll());
   bus.on('agents', () => fillAgents(agentSel, agentSel.value));
+  bus.on('sessions', resumeQueues);
 }
 
 const sessionPrompts = () =>
@@ -99,12 +100,26 @@ export function enableChat(on) {
 
 // Prompts typed while the session's agent works; sent in order when it finishes.
 // Each item is { body, stash? }; `stash` marks the item being edited and holds the input text it replaced.
-// ponytail: in memory only, a page reload drops the queue; persist like drafts if that hurts.
-const queues = new Map();
+// Saved in localStorage (bodies only, an edit in progress is not), so it survives a reload or restart.
+const QUEUES_KEY = 'aitc-tower-queues';
+const queues = new Map(Object.entries(readJSON(QUEUES_KEY, {})).map(([id, bodies]) => [id, bodies.map((body) => ({ body }))]));
 const queueOf = (id) => queues.get(id) || [];
+// prefs.js mirrors the key to the server, so write only on change.
+function saveQueues() {
+  const json = JSON.stringify(Object.fromEntries([...queues].map(([id, items]) => [id, items.map((q) => q.body)])));
+  if (json !== (localStorage.getItem(QUEUES_KEY) ?? '{}')) localStorage.setItem(QUEUES_KEY, json);
+}
+
+// After a reload nothing streams, so resume a queue once its session's CLI is no longer running.
+// ponytail: an interactive CLI left open on the session also holds the queue; add a manual "Run" if that bites.
+function resumeQueues() {
+  for (const id of [...queues.keys()]) if (state.sessions.find((s) => s.id === id)?.status !== 'active') sendNextQueued(id);
+}
 const editingOf = (id) => queueOf(id).find((q) => q.stash !== undefined);
 
+// Every queue change ends here (directly or via enableChat), so it also saves.
 function renderQueue() {
+  saveQueues();
   const id = state.selectedId;
   const box = $('#chat-queue');
   const items = queueOf(id);

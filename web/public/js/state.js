@@ -18,7 +18,7 @@ export const drafts = createDrafts({
 
 const DEFAULT_FILTERS = { query: '', project: '', status: 'all', sort: 'updated', hasRefs: false, content: false };
 
-function readJSON(key, fallback) {
+export function readJSON(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
   } catch {
