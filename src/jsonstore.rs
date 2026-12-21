@@ -569,6 +569,8 @@ fn descriptors() -> &'static [Descriptor] {
               vec![], "", "editor", Some(Check::PathString(500))),
             d("new_session.prompt", "string", json!("Hello, starting a new session."), SCOPE_BOTH, "New session prompt",
               "First prompt sent when you start a new session. Each backend can add to it or replace it.", vec![], "textarea", "sessions", Some(Check::MaxChars(4000))),
+            d("new_session.hide_prompt", "enum", json!("show"), SCOPE_BOTH, "New session prompt in the conversation",
+              "Hide removes the new session prompt (as it is set now) from the conversation view. The agent still gets it.", vec!["show", "hide"], "radio", "sessions", None),
         ];
         for p in ["copilot", "claude", "codex"] {
             v.push(d(&format!("new_session.{p}.mode"), "enum", json!("add"), SCOPE_BOTH, "Prompt mode",

@@ -16,7 +16,7 @@ const asList = (r) => (Array.isArray(r) ? r : r?.schema || r?.keys || r?.setting
 const choices = (d) => d.enum || d.options || d.values || null;
 const labelOf = (d) => d.label || d.key;
 
-const OPTION_LABELS = { idea: 'IntelliJ IDEA', vscode: 'VS Code', add: 'Add to the general prompt', override: 'Replace the general prompt' };
+const OPTION_LABELS = { idea: 'IntelliJ IDEA', vscode: 'VS Code', add: 'Add to the general prompt', override: 'Replace the general prompt', show: 'Show', hide: 'Hide' };
 const GROUPS = [
   ['sessions', 'Sessions'],
   ['editor', 'Editor'],
