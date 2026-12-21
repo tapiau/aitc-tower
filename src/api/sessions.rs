@@ -201,7 +201,13 @@ pub fn turns_to_chronology(turns: &[provider::Turn]) -> Vec<ChronoItem> {
         let it = items.last_mut().expect("pushed");
         if t.role == "user" {
             it.user_message = t.content.clone();
-        } else if it.assistant_response.is_empty() {
+            it.started_at = t.timestamp.clone();
+            continue;
+        }
+        if !t.timestamp.is_empty() {
+            it.ended_at = t.timestamp.clone();
+        }
+        if it.assistant_response.is_empty() {
             it.assistant_response = t.content.clone();
         } else {
             it.assistant_response = format!("{}\n\n{}", it.assistant_response, t.content);

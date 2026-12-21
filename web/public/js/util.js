@@ -38,3 +38,23 @@ export function setPath(obj, dotted, value) {
   o[keys[keys.length - 1]] = value;
   return obj;
 }
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// Local time, e.g. "22:57:44"; with the date when it is not today.
+export function clockTime(iso, now = new Date()) {
+  const t = new Date(iso);
+  if (!iso || Number.isNaN(t.getTime())) return '';
+  const time = `${pad2(t.getHours())}:${pad2(t.getMinutes())}:${pad2(t.getSeconds())}`;
+  return t.toDateString() === now.toDateString() ? time : `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())} ${time}`;
+}
+
+// Elapsed time between two ISO stamps, e.g. "45s", "3m 12s", "1h 05m"; '' when unknown.
+export function duration(from, to) {
+  const ms = Date.parse(to) - Date.parse(from);
+  if (!(ms >= 0)) return '';
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ${pad2(s % 60)}s`;
+  return `${Math.floor(s / 3600)}h ${pad2(Math.floor(s / 60) % 60)}m`;
+}

@@ -2,7 +2,7 @@ import { api, get, enc } from './api.js';
 import { state, bus } from './state.js';
 import { h, $, toast, trustedHtml } from './dom.js';
 import { renderMarkdown } from './markdown.js';
-import { timeAgo, debounce } from './util.js';
+import { timeAgo, debounce, clockTime, duration } from './util.js';
 import { loadSessions } from './data.js';
 import { withFailures, sessionName, stripSystemTags, truncate, formatTimer, sessionInProject, composeNewSessionPrompt } from './logic.js';
 
@@ -182,13 +182,13 @@ function renderCheckpoints(cps) {
 
 function userTurn(text, ts) {
   const msg = truncate(stripSystemTags(text), 500);
-  return h('div', { class: 'turn user' }, h('div', { class: 'turn-meta' }, 'You', ts ? h('span', { class: 'muted' }, ` · ${timeAgo(ts)}`) : null), h('div', { class: 'turn-text' }, msg));
+  return h('div', { class: 'turn user' }, h('div', { class: 'turn-meta' }, 'You', ts ? h('span', { class: 'muted', title: ts }, ` · ${clockTime(ts)}`) : null), h('div', { class: 'turn-text' }, msg));
 }
 
 const AGENT_NAMES = { copilot: 'Copilot', claude: 'Claude', codex: 'Codex' };
 const agentName = () => AGENT_NAMES[state.detail?.provider] || 'Copilot';
 
-function assistantTurn(text, ts) {
+function assistantTurn(text, ts, took = '') {
   const body = h('div', { class: 'turn-text md' });
   const id = state.detail?.id;
   const imageUrl = id ? (p) => `/api/sessions/${enc(id)}/image?path=${encodeURIComponent(p)}` : null;
@@ -196,7 +196,7 @@ function assistantTurn(text, ts) {
   // a mentioned image that does not exist (or no longer does) shows nothing
   body.addEventListener('error', (e) => e.target.closest?.('.md-img')?.remove(), true);
   const dl = h('button', { class: 'turn-dl', title: 'Download as Markdown', onclick: () => downloadMarkdown(text, ts) }, '⬇ .md');
-  return h('div', { class: 'turn assistant' }, h('div', { class: 'turn-meta' }, agentName(), ts ? h('span', { class: 'muted' }, ` · ${timeAgo(ts)}`) : null, dl), body);
+  return h('div', { class: 'turn assistant' }, h('div', { class: 'turn-meta' }, agentName(), ts ? h('span', { class: 'muted' }, ` · ${timeAgo(ts)}`) : null, took ? h('span', { class: 'muted', title: 'Time to reply' }, ` · ⏱ ${took}`) : null, dl), body);
 }
 
 function downloadMarkdown(text, ts) {
@@ -230,8 +230,8 @@ function renderChrono(d) {
     if (c.kind === 'failure') items.push(userTurn(c.prompt, c.timestamp), failureTurn(c.message));
     if (c.kind === 'turn') {
       const text = stripSystemTags(c.user_message);
-      if (text && text !== hiddenPrompt) items.push(userTurn(c.user_message, c.timestamp));
-      if (c.assistant_response) items.push(assistantTurn(c.assistant_response, c.timestamp));
+      if (text && text !== hiddenPrompt) items.push(userTurn(c.user_message, c.started_at || c.timestamp));
+      if (c.assistant_response) items.push(assistantTurn(c.assistant_response, c.ended_at || c.timestamp, duration(c.started_at, c.ended_at)));
     } else if (c.kind === 'file') items.push(fileEvent(c, d.cwd));
   }
   if (!items.length) items.push(h('div', { class: 'muted pad' }, 'No conversation yet'));
@@ -298,7 +298,7 @@ export function startPending(prompt, sessionId) {
   const name = agentName();
   const text = h('span', null, `${name} is working… 0:00`);
   const working = h('div', { class: 'turn-working' }, h('span', { class: 'project-working' }), text);
-  const user = userTurn(prompt);
+  const user = userTurn(prompt, new Date().toISOString());
   const t0 = Date.now();
   const timer = setInterval(() => {
     text.textContent = `${name} is working… ${formatTimer(Math.floor((Date.now() - t0) / 1000))}`;

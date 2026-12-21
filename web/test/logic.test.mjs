@@ -214,3 +214,17 @@ test('composeNewSessionPrompt: add appends, override replaces, empty falls back'
   assert.equal(composeNewSessionPrompt(r, 'copilot'), 'Hi');
   assert.equal(composeNewSessionPrompt(null, 'copilot'), 'Hello, starting a new session.');
 });
+
+test('clockTime shows the date only for other days; duration formats elapsed time', async () => {
+  const { clockTime, duration } = await import('../public/js/util.js');
+  const now = new Date(2026, 11, 21, 23, 0, 0);
+  assert.equal(clockTime(new Date(2026, 11, 21, 9, 5, 7).toISOString(), now), '09:05:07');
+  assert.equal(clockTime(new Date(2026, 11, 20, 22, 57, 44).toISOString(), now), '2026-12-20 22:57:44');
+  assert.equal(clockTime(''), '');
+  const at = (s) => new Date(Date.UTC(2026, 0, 1) + s * 1000).toISOString();
+  assert.equal(duration(at(0), at(45)), '45s');
+  assert.equal(duration(at(0), at(192)), '3m 12s');
+  assert.equal(duration(at(0), at(3900)), '1h 05m');
+  assert.equal(duration('', at(5)), '');
+  assert.equal(duration(at(5), at(0)), '');
+});

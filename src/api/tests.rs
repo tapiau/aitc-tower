@@ -350,7 +350,7 @@ async fn session_detail_falls_back_to_providers() {
     let d = call(&s, "GET", "/api/sessions/s-new").await;
     assert!(d["id"] == "s-new" && d["cwd"] == new_repo.display().to_string() && d["provider"] == "claude", "{d}");
     assert!(d["checkpoints"].is_array() && d["refs"].is_array(), "{d}");
-    assert_eq!(d["chronology"], json!([{"kind": "turn", "turn_index": 0, "user_message": "hi", "assistant_response": "hello", "timestamp": "2026-12-19T10:00:00Z"}]));
+    assert_eq!(d["chronology"], json!([{"kind": "turn", "turn_index": 0, "user_message": "hi", "assistant_response": "hello", "timestamp": "2026-12-19T10:00:00Z", "started_at": "2026-12-19T10:00:00Z", "ended_at": "2026-12-19T10:00:05Z"}]));
     let (code, _) = request(&s, "GET", "/api/sessions/00000000-0000-0000-0000-000000000000", "").await;
     assert_eq!(code, StatusCode::NOT_FOUND);
 }
@@ -362,8 +362,8 @@ fn turns_to_chronology_pairs_turns() {
     let got = sessions::turns_to_chronology(&[
         t("assistant", "orphan", ""), // reply before any prompt
         t("user", "q1", "t1"),
-        t("assistant", "a1", ""),
-        t("assistant", "a2", ""),
+        t("assistant", "a1", "t2"),
+        t("assistant", "a2", "t3"),
         t("user", "q2", ""),
         t("user", "q3", ""),
     ]);
@@ -373,6 +373,7 @@ fn turns_to_chronology_pairs_turns() {
         assert!(g.kind == "turn" && g.turn_index == Some(i as i64) && g.user_message == u && g.assistant_response == a, "{i}: {g:?}");
     }
     assert_eq!(got[1].timestamp, "t1", "a turn takes the prompt's timestamp");
+    assert!(got[1].started_at == "t1" && got[1].ended_at == "t3", "{:?}", got[1]);
     assert_eq!(serde_json::to_string(&sessions::turns_to_chronology(&[])).unwrap(), "[]");
 }
 

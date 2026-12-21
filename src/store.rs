@@ -94,6 +94,11 @@ pub struct ChronoItem {
     pub assistant_response: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub timestamp: String,
+    /// When the prompt was sent and when the reply finished (turns only).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub started_at: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub ended_at: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub file_path: String,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -432,6 +437,7 @@ impl Store {
         if page.has_more {
             turns.truncate(limit as usize);
         }
+        self.fill_turn_times(id, &mut turns);
         // Non-final pages only take files inside (cursor, lastTurn]; the final
         // page takes everything after the cursor, including NULL turns.
         let mut q = String::from(
@@ -686,6 +692,33 @@ impl Store {
         }
     }
 
+    /// A turn's timestamp is when its reply was stored; the prompt's send time
+    /// is the latest matching user.message in events.jsonl before that.
+    // ponytail: reads the whole events.jsonl per page; index it if long sessions get slow.
+    fn fill_turn_times(&self, id: &str, turns: &mut [ChronoItem]) {
+        #[derive(Deserialize)]
+        struct Ev {
+            timestamp: String,
+            data: EvData,
+        }
+        #[derive(Deserialize)]
+        struct EvData {
+            content: String,
+        }
+        let prompts: Vec<Ev> = std::fs::read_to_string(self.state_dir.join(id).join("events.jsonl"))
+            .unwrap_or_default()
+            .lines()
+            .filter(|l| l.starts_with(r#"{"type":"user.message""#))
+            .filter_map(|l| serde_json::from_str(l).ok())
+            .collect();
+        for t in turns {
+            t.ended_at = t.timestamp.clone();
+            if let Some(e) = prompts.iter().rev().find(|e| e.data.content == t.user_message && e.timestamp <= t.timestamp) {
+                t.started_at = e.timestamp.clone();
+            }
+        }
+    }
+
     /// The ids of all session-state directories.
     pub fn list_state_dirs(&self) -> Vec<String> {
         let Ok(entries) = std::fs::read_dir(&self.state_dir) else { return vec![] };
@@ -799,8 +832,14 @@ INSERT INTO search_index VALUES('hello world file','bbbbbbbb-2','file');",
     fn chronology_pages() {
         let (_h, st) = fixture();
         let id = "aaaaaaaa-1";
+        fs::create_dir_all(st.state_dir.join(id)).unwrap();
+        let ev = |ts: &str, c: &str| format!(r#"{{"type":"user.message","data":{{"content":"{c}"}},"timestamp":"{ts}"}}"#);
+        fs::write(st.state_dir.join(id).join("events.jsonl"), [ev("t0", "q1"), ev("t1", "q1"), ev("tz", "q1")].join("\n")).unwrap();
         let p = st.chronology(id, None, 3).unwrap();
         assert!(p.has_more && p.next_cursor == Some(2));
+        let t1 = p.chronology.iter().find(|it| it.turn_index == Some(1)).unwrap();
+        assert!(t1.started_at == "t1" && t1.ended_at == "ts", "latest prompt before the reply: {t1:?}");
+        assert!(p.chronology[0].started_at.is_empty(), "no matching prompt");
         let seq: Vec<String> = p
             .chronology
             .iter()
