@@ -109,7 +109,6 @@ export async function setAgentFor(detail) {
 
 function setBusy() {
   enableChat(!!state.selectedId);
-  $('#new-start').disabled = state.streaming.size > 0;
 }
 
 // Streams a prompt; used for existing sessions (optimistic) and new ones.
