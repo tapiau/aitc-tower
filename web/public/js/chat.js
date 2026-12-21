@@ -47,6 +47,11 @@ export function initChat() {
   input.addEventListener('keydown', (e) => {
     if (mention.handleKey(e)) return;
     if (recall.handleKey(e)) return;
+    if (e.key === 'ArrowUp' && !input.value && queueOf(state.selectedId).length) {
+      e.preventDefault();
+      editQueued(state.selectedId, queueOf(state.selectedId).length - 1);
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       send();
@@ -82,10 +87,56 @@ function onInput() {
 const selectedBusy = () => state.streaming.has(state.selectedId);
 
 export function enableChat(on) {
-  const lock = !on || selectedBusy();
-  input.disabled = lock;
-  sendBtn.disabled = lock;
-  sendBtn.textContent = on && selectedBusy() ? 'Sending…' : 'Send';
+  input.disabled = !on;
+  sendBtn.disabled = !on;
+  sendBtn.textContent = on && selectedBusy() ? 'Queue' : 'Send';
+  renderQueue();
+}
+
+// Prompts typed while the session's agent works; sent in order when it finishes.
+// ponytail: in memory only, a page reload drops the queue; persist like drafts if that hurts.
+const queues = new Map();
+const queueOf = (id) => queues.get(id) || [];
+
+function renderQueue() {
+  const id = state.selectedId;
+  const box = $('#chat-queue');
+  const items = queueOf(id);
+  box.hidden = !items.length;
+  box.replaceChildren(
+    ...items.map((body, i) =>
+      h('div', { class: 'queued', title: body.prompt },
+        h('span', null, `Queued: ${body.prompt}`),
+        h('button', { class: 'btn', onclick: () => editQueued(id, i) }, 'Edit'),
+        h('button', { class: 'btn', onclick: () => removeQueued(id, i) }, 'Delete'),
+      ),
+    ),
+  );
+}
+
+function removeQueued(id, i) {
+  const items = queueOf(id);
+  const [body] = items.splice(i, 1);
+  if (!items.length) queues.delete(id);
+  renderQueue();
+  return body;
+}
+
+// Moves a queued prompt back into the input (after any text already there).
+function editQueued(id, i) {
+  const body = removeQueued(id, i);
+  if (!body) return;
+  input.value = input.value.trim() ? `${input.value}\n\n${body.prompt}` : body.prompt;
+  onInput();
+  input.focus();
+}
+
+function sendNextQueued(id) {
+  if (state.streaming.has(id)) return;
+  const body = removeQueued(id, 0);
+  if (!body) return;
+  const cwd = (state.detail?.id === id && state.detail.cwd) || state.sessions.find((s) => s.id === id)?.cwd;
+  runStream(body, { key: id, cwd, optimistic: true });
 }
 
 // Swap the textarea to the session's draft only when the session changed.
@@ -156,13 +207,14 @@ export async function runStream(body, { key, cwd, optimistic, onEvent }) {
     bus.emit('sessions');
     // the CLI needs a moment to commit the turn to SQLite
     setTimeout(() => bus.emit('after-send'), 2000);
+    if (body.sessionId) setTimeout(() => sendNextQueued(body.sessionId), 0);
   }
 }
 
 async function send() {
   const id = state.selectedId;
   const prompt = input.value.trim();
-  if (!id || !prompt || state.streaming.has(id)) return;
+  if (!id || !prompt) return;
   if (handleSlash(prompt)) {
     input.value = '';
     autosize();
@@ -177,5 +229,10 @@ async function send() {
   input.value = '';
   autosize();
   drafts.clear(id);
+  if (state.streaming.has(id)) {
+    queues.set(id, [...queueOf(id), body]);
+    renderQueue();
+    return;
+  }
   await runStream(body, { key: id, cwd, optimistic: true });
 }
