@@ -231,6 +231,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .chat-queue .queued { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px dashed var(--border); border-radius: 4px; font-size: 12px; }
 .chat-queue .queued span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-queue .btn { padding: 1px 8px; font-size: 12px; }
+.chat-queue .queued.editing { border-style: solid; border-color: var(--accent); }
 .chat-input-wrap { position: relative; display: flex; gap: 8px; align-items: flex-end; }
 .chat-input-wrap textarea { flex: 1; resize: none; max-height: 120px; overflow-y: auto; }
 .mention-popup {

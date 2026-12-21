@@ -9,7 +9,8 @@ const SHORTCUTS = [
     [['Esc'], 'Close a panel, popup or this help'],
   ]],
   ['Prompt box', [
-    [['Enter'], 'Send the prompt'],
+    [['Enter'], 'Send the prompt, or queue it while the agent works'],
+    [['↑'], 'Edit the last queued prompt (empty prompt box); Enter saves it in place, Esc cancels'],
     [['Shift', 'Enter'], 'New line'],
     [['@'], 'Mention a file: ↑ ↓ to choose, Enter or Tab to insert'],
     [['Ctrl', 'R'], 'Search your past prompts in this session'],

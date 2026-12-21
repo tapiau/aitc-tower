@@ -47,7 +47,12 @@ export function initChat() {
   input.addEventListener('keydown', (e) => {
     if (mention.handleKey(e)) return;
     if (recall.handleKey(e)) return;
-    if (e.key === 'ArrowUp' && !input.value && queueOf(state.selectedId).length) {
+    if (e.key === 'Escape' && editingOf(state.selectedId)) {
+      e.preventDefault();
+      cancelEdit(state.selectedId);
+      return;
+    }
+    if (e.key === 'ArrowUp' && !input.value && queueOf(state.selectedId).length && !editingOf(state.selectedId)) {
       e.preventDefault();
       editQueued(state.selectedId, queueOf(state.selectedId).length - 1);
       return;
@@ -89,54 +94,76 @@ const selectedBusy = () => state.streaming.has(state.selectedId);
 export function enableChat(on) {
   input.disabled = !on;
   sendBtn.disabled = !on;
-  sendBtn.textContent = on && selectedBusy() ? 'Queue' : 'Send';
   renderQueue();
 }
 
 // Prompts typed while the session's agent works; sent in order when it finishes.
+// Each item is { body, stash? }; `stash` marks the item being edited and holds the input text it replaced.
 // ponytail: in memory only, a page reload drops the queue; persist like drafts if that hurts.
 const queues = new Map();
 const queueOf = (id) => queues.get(id) || [];
+const editingOf = (id) => queueOf(id).find((q) => q.stash !== undefined);
 
 function renderQueue() {
   const id = state.selectedId;
   const box = $('#chat-queue');
   const items = queueOf(id);
+  const editing = editingOf(id);
   box.hidden = !items.length;
   box.replaceChildren(
-    ...items.map((body, i) =>
-      h('div', { class: 'queued', title: body.prompt },
-        h('span', null, `Queued: ${body.prompt}`),
-        h('button', { class: 'btn', onclick: () => editQueued(id, i) }, 'Edit'),
+    ...items.map((q, i) =>
+      h('div', { class: q === editing ? 'queued editing' : 'queued', title: q.body.prompt },
+        h('span', null, `${q === editing ? 'Editing' : 'Queued'}: ${q.body.prompt}`),
+        h('button', { class: 'btn', disabled: !!editing, onclick: () => editQueued(id, i) }, 'Edit'),
         h('button', { class: 'btn', onclick: () => removeQueued(id, i) }, 'Delete'),
       ),
     ),
   );
+  sendBtn.textContent = editing ? 'Save' : selectedBusy() || items.length ? 'Queue' : 'Send';
 }
 
 function removeQueued(id, i) {
   const items = queueOf(id);
-  const [body] = items.splice(i, 1);
+  const [q] = items.splice(i, 1);
   if (!items.length) queues.delete(id);
+  if (q?.stash !== undefined && id === state.selectedId) setInput(q.stash);
   renderQueue();
-  return body;
+  sendNextQueued(id);
 }
 
-// Moves a queued prompt back into the input (after any text already there).
+// Loads a queued prompt into the input; it keeps its place and blocks the queue until saved.
 function editQueued(id, i) {
-  const body = removeQueued(id, i);
-  if (!body) return;
-  input.value = input.value.trim() ? `${input.value}\n\n${body.prompt}` : body.prompt;
-  onInput();
+  const q = queueOf(id)[i];
+  if (!q || editingOf(id)) return;
+  q.stash = input.value;
+  setInput(q.body.prompt);
+  renderQueue();
   input.focus();
 }
 
+function finishEdit(id, prompt) {
+  const q = editingOf(id);
+  q.body.prompt = prompt;
+  setInput(q.stash);
+  delete q.stash;
+  renderQueue();
+  sendNextQueued(id);
+}
+
+const cancelEdit = (id) => finishEdit(id, editingOf(id).body.prompt);
+
+function setInput(text) {
+  input.value = text;
+  onInput();
+}
+
 function sendNextQueued(id) {
-  if (state.streaming.has(id)) return;
-  const body = removeQueued(id, 0);
-  if (!body) return;
+  const q = queueOf(id)[0];
+  if (!q || q.stash !== undefined || state.streaming.has(id)) return;
+  queueOf(id).shift();
+  if (!queueOf(id).length) queues.delete(id);
   const cwd = (state.detail?.id === id && state.detail.cwd) || state.sessions.find((s) => s.id === id)?.cwd;
-  runStream(body, { key: id, cwd, optimistic: true });
+  runStream(q.body, { key: id, cwd, optimistic: true });
 }
 
 // Swap the textarea to the session's draft only when the session changed.
@@ -215,6 +242,10 @@ async function send() {
   const id = state.selectedId;
   const prompt = input.value.trim();
   if (!id || !prompt) return;
+  if (editingOf(id)) {
+    finishEdit(id, prompt);
+    return;
+  }
   if (handleSlash(prompt)) {
     input.value = '';
     autosize();
@@ -229,8 +260,8 @@ async function send() {
   input.value = '';
   autosize();
   drafts.clear(id);
-  if (state.streaming.has(id)) {
-    queues.set(id, [...queueOf(id), body]);
+  if (state.streaming.has(id) || queueOf(id).length) {
+    queues.set(id, [...queueOf(id), { body }]);
     renderQueue();
     return;
   }
