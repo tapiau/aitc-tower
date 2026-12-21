@@ -90,6 +90,17 @@ export function initChat() {
   window.addEventListener('pagehide', () => drafts.flushAll());
   bus.on('agents', () => fillAgents(agentSel, agentSel.value));
   bus.on('sessions', resumeQueues);
+
+  // Keep the history's bottom in place when the composer (queue, input) grows or shrinks.
+  const scroll = $('#detail-scroll');
+  let height = scroll.clientHeight;
+  new ResizeObserver(() => {
+    const d = height - scroll.clientHeight;
+    // growing at the bottom: the browser already clamped scrollTop
+    const clamped = d < 0 && scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 1;
+    if (height && scroll.clientHeight && !clamped) scroll.scrollTop += d;
+    height = scroll.clientHeight;
+  }).observe(scroll);
 }
 
 const sessionPrompts = () =>
