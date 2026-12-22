@@ -179,6 +179,26 @@ python launcher/aitc_tower_win.py --server-file aitc-tower-linux-amd64
 
 The `aitc-tower` server binary must exist in WSL (`--bin`, default `aitc-tower` on `PATH`), or be installed by the launcher via `--server-file`. If it is missing and `--server-file` is not given, the launcher asks whether to install it (it uses `aitc-tower-linux-amd64` found next to the launcher/in the current directory, otherwise it shows a file picker; build it with `bin/build-linux.sh`).
 
+#### Run directly in WSL (no Windows launcher)
+
+If the Windows launcher cannot run (Windows binaries disabled, no pywebview, WSL-only setup):
+
+1. In WSL, build and install the server:
+
+   ```bash
+   make build && make install
+   ```
+
+   This builds `aitc-tower-linux-amd64` and copies it to `~/.aitc-tower/bin/aitc-tower`.
+
+2. Run it:
+
+   ```bash
+   ~/.aitc-tower/bin/aitc-tower --no-open
+   ```
+
+   Open <http://127.0.0.1:3901> in your Windows browser. All editing, terminals and worktree actions run in WSL (unchanged).
+
 #### Manual setup (what the script does)
 
 Use this if the script cannot be run or you want to customise the shortcut.
