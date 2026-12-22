@@ -242,5 +242,5 @@ Code map: `src/store.rs` (Copilot SQLite store), `src/provider/` (provider plugi
 - 💬 / Alt+R: replies in visited sessions
 - 📜 / Alt+L: technical event history
 - Ctrl+R / Ctrl+Shift+R (in the prompt): search your past prompts in this session / in all sessions of every CLI; type to filter, ↑↓ to choose, Enter to insert, Esc to close
-- Prompts sent while the agent works are queued below the conversation and run in order. Edit (or ↑ in an empty prompt) loads a row back into the prompt, ↑ ↓ move to the previous/next row; Enter saves it in place, Esc cancels. The queue pauses when it reaches a row being edited. The queue is saved (like other UI settings) and resumes after a reload once the session's CLI is no longer running.
+- Prompts sent while the agent works are queued below the conversation and run in order. Edit (or ↑ in an empty prompt) loads a row back into the prompt, ↑ ↓ move to the previous/next row; Enter saves it in place, Esc cancels. The queue pauses when it reaches a row being edited. The queue is saved (like other UI settings) and resumes after a reload once the session's CLI is no longer running. Stop (next to Send) ends the running agent and pauses the queue; Resume continues it.
 - Settings (⚙, Ctrl+,): theme, palette, panel order, per-project options

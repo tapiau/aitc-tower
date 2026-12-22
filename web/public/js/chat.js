@@ -35,6 +35,7 @@ function setSelect(select, value) {
 export function initChat() {
   input = $('#chat-input');
   sendBtn = $('#chat-send');
+  $('#chat-stop').addEventListener('click', () => stop(state.selectedId));
   agentSel = $('#chat-agent');
   mention = initMention($('#chat-input'), $('#mention-popup'), () => state.selectedId, onInput);
   recall = initHistory(input, $('#history-popup'), sessionPrompts, onInput);
@@ -129,6 +130,19 @@ const queues = new Map(Object.entries(readJSON(QUEUES_KEY, {})).map(([id, bodies
 const queueOf = (id) => queues.get(id) || [];
 // Sessions whose finished reply is not shown yet; the next queued prompt waits for it.
 const settling = new Set();
+// Stop aborts the send stream (the server then kills the CLI) and pauses the session's queue until Resume.
+const controllers = new Map();
+const paused = new Set();
+function stop(id) {
+  paused.add(id);
+  controllers.get(id)?.abort();
+  renderQueue();
+}
+function resume(id) {
+  paused.delete(id);
+  renderQueue();
+  sendNextQueued(id);
+}
 // prefs.js mirrors the key to the server, so write only on change.
 function saveQueues() {
   const json = JSON.stringify(Object.fromEntries([...queues].map(([id, items]) => [id, items.map((q) => q.body)])));
@@ -151,6 +165,9 @@ function renderQueue() {
   const editing = editingOf(id);
   box.hidden = !items.length;
   box.replaceChildren(
+    ...(paused.has(id) && items.length
+      ? [h('div', { class: 'queued' }, h('span', null, 'Queue paused'), h('button', { class: 'btn', onclick: () => resume(id) }, 'Resume'))]
+      : []),
     ...items.map((q, i) =>
       h('div', { class: q === editing ? 'queued editing' : 'queued', title: q.body.prompt },
         h('span', null, `${q === editing ? 'Editing' : 'Queued'}: ${q.body.prompt}`),
@@ -159,6 +176,7 @@ function renderQueue() {
       ),
     ),
   );
+  $('#chat-stop').hidden = !controllers.has(id);
   sendBtn.textContent = editing ? 'Save' : selectedBusy() || items.length ? 'Queue' : 'Send';
 }
 
@@ -216,7 +234,7 @@ function setInput(text) {
 
 function sendNextQueued(id) {
   const q = queueOf(id)[0];
-  if (!q || q.stash !== undefined || state.streaming.has(id) || settling.has(id)) return;
+  if (!q || q.stash !== undefined || state.streaming.has(id) || settling.has(id) || paused.has(id)) return;
   queueOf(id).shift();
   if (!queueOf(id).length) queues.delete(id);
   const cwd = (state.detail?.id === id && state.detail.cwd) || state.sessions.find((s) => s.id === id)?.cwd;
@@ -250,6 +268,8 @@ function setBusy() {
 export async function runStream(body, { key, cwd, optimistic, onEvent }) {
   state.isStreaming = true;
   state.streaming.set(key, cwd || null);
+  const ctrl = new AbortController();
+  controllers.set(key, ctrl);
   setBusy();
   bus.emit('sessions');
   const pending = optimistic ? startPending(body.prompt, body.sessionId) : null;
@@ -263,8 +283,9 @@ export async function runStream(body, { key, cwd, optimistic, onEvent }) {
       } else if (ev.type === 'process.exit') {
         logEvent('send', `cli exited with code ${ev.data?.code}`);
       }
-    });
-  } catch (e) {
+    }, ctrl.signal);
+  } catch (err) {
+    const e = ctrl.signal.aborted ? new Error('Stopped by user') : err;
     if (e instanceof ConnectionLostError) {
       toast(e.message, 'info', 10000);
       logEvent('error', `send: ${e.message}`);
@@ -288,6 +309,7 @@ export async function runStream(body, { key, cwd, optimistic, onEvent }) {
     const sid = body.sessionId;
     if (sid) settling.add(sid);
     pending?.stop();
+    controllers.delete(key);
     state.streaming.delete(key);
     state.isStreaming = state.streaming.size > 0;
     setBusy();
@@ -330,5 +352,6 @@ async function send() {
     renderQueue();
     return;
   }
+  paused.delete(id);
   await runStream(body, { key: id, cwd, optimistic: true });
 }
