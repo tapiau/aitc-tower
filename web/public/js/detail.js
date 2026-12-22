@@ -8,7 +8,7 @@ import { withFailures, sessionName, stripSystemTags, truncate, formatTimer, sess
 
 const scroller = () => $('#detail-scroll');
 const chrono = () => $('#detail-chrono');
-let inflight = false;
+let inflight = null; // the running refresh, so callers can await it
 let queued = false;
 let editor = 'idea';
 const EDITORS = { idea: 'IntelliJ', vscode: 'VS Code' };
@@ -265,13 +265,24 @@ function selectingInDetail() {
   return !!sel && !sel.isCollapsed && scroller().contains(sel.anchorNode);
 }
 
-async function runRefresh() {
-  if (!state.selectedId || state.streaming.has(state.selectedId)) return;
+function runRefresh() {
+  if (!state.selectedId || state.streaming.has(state.selectedId)) return Promise.resolve();
   if (inflight) {
     queued = true;
-    return;
+    // the running fetch may predate the caller's change; wait for the follow-up run too
+    return inflight.then(() => inflight);
   }
-  inflight = true;
+  inflight = doRefresh().finally(() => {
+    inflight = null;
+    if (queued) {
+      queued = false;
+      runRefresh();
+    }
+  });
+  return inflight;
+}
+
+async function doRefresh() {
   const id = state.selectedId;
   try {
     const d = await fetchAllDetail(id);
@@ -281,12 +292,6 @@ async function runRefresh() {
     }
   } catch (e) {
     console.error('detail refresh', e);
-  } finally {
-    inflight = false;
-    if (queued) {
-      queued = false;
-      runRefresh();
-    }
   }
 }
 

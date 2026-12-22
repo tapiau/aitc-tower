@@ -2,7 +2,7 @@ import { api, enc, streamSend, ConnectionLostError } from './api.js';
 import { state, bus, drafts, readJSON } from './state.js';
 import { h, $, toast } from './dom.js';
 import { initMention } from './mention.js';
-import { startPending } from './detail.js';
+import { startPending, refreshDetailNow } from './detail.js';
 import { resolvedAgent } from './data.js';
 import { sessionInProject, sessionLabel } from './logic.js';
 import { logEvent } from './eventlog.js';
@@ -127,6 +127,8 @@ export function enableChat(on) {
 const QUEUES_KEY = 'aitc-tower-queues';
 const queues = new Map(Object.entries(readJSON(QUEUES_KEY, {})).map(([id, bodies]) => [id, bodies.map((body) => ({ body }))]));
 const queueOf = (id) => queues.get(id) || [];
+// Sessions whose finished reply is not shown yet; the next queued prompt waits for it.
+const settling = new Set();
 // prefs.js mirrors the key to the server, so write only on change.
 function saveQueues() {
   const json = JSON.stringify(Object.fromEntries([...queues].map(([id, items]) => [id, items.map((q) => q.body)])));
@@ -214,7 +216,7 @@ function setInput(text) {
 
 function sendNextQueued(id) {
   const q = queueOf(id)[0];
-  if (!q || q.stash !== undefined || state.streaming.has(id)) return;
+  if (!q || q.stash !== undefined || state.streaming.has(id) || settling.has(id)) return;
   queueOf(id).shift();
   if (!queueOf(id).length) queues.delete(id);
   const cwd = (state.detail?.id === id && state.detail.cwd) || state.sessions.find((s) => s.id === id)?.cwd;
@@ -281,15 +283,23 @@ export async function runStream(body, { key, cwd, optimistic, onEvent }) {
     console.error('send failed', e);
     logEvent('error', `send failed: ${e.message}`);
   } finally {
+    // the CLI needs a moment to commit the turn to SQLite; a refresh skips streaming
+    // sessions, so the next queued prompt starts only after the reply is shown
+    const sid = body.sessionId;
+    if (sid) settling.add(sid);
     pending?.stop();
     state.streaming.delete(key);
     state.isStreaming = state.streaming.size > 0;
     setBusy();
     focusInput();
     bus.emit('sessions');
-    // the CLI needs a moment to commit the turn to SQLite
-    setTimeout(() => bus.emit('after-send'), 2000);
-    if (body.sessionId) setTimeout(() => sendNextQueued(body.sessionId), 0);
+    setTimeout(async () => {
+      bus.emit('after-send');
+      if (!sid) return;
+      await refreshDetailNow();
+      settling.delete(sid);
+      sendNextQueued(sid);
+    }, 2000);
   }
 }
 
