@@ -12,7 +12,7 @@ The server listens on `127.0.0.1` only and rejects foreign `Host` and `Origin` h
 
 - Rust 1.85+ (edition 2024) and a C compiler (SQLite is built in)
 - `git` on `PATH` (projects, branches, worktrees)
-- `copilot`, `claude` or `codex` CLI on `PATH` (needed only to send prompts and list agents)
+- `copilot`, `claude` or `codex` CLI on `PATH` (needed only to send prompts and list MCP servers)
 - Node.js 18+ (only for the frontend tests)
 
 ## Run
@@ -58,6 +58,9 @@ creates the branch `aitc-tower/<random>` (`aitc-tower/<name-slug>-<random>` for 
 to the session it created. The requested directory becomes the session's home. If no session
 appears, AiTC Tower removes the worktree, unless it has changes or commits.
 History is read from files, so it shows even when a CLI is not installed; sending needs the CLI on `PATH`.
+Copilot sessions that were never used (no `events.jsonl`, no turns, not running) are hidden.
+Copilot custom agents are read from `.github/agents/` (in the directory AiTC Tower runs in), `~/.copilot/agents/`
+and `agents/` of enabled plugins in `~/.copilot/installed-plugins/`; organization agents are not listed.
 
 Differences from Copilot:
 - Claude and Codex sessions have no file events, checkpoints or PR/issue refs.

@@ -272,17 +272,37 @@ impl Store {
     }
 
     /// Sessions by updated_at DESC, optionally limited to cwd LIKE prefix%.
+    /// Unused sessions (see unused_ids) are left out.
     pub fn list_sessions(&self, cwd_prefix: &str, limit: i64, offset: i64) -> Result<Vec<Session>> {
         let Some(db) = self.sessions_db()? else { return Ok(vec![]) };
         let limit = if limit <= 0 { 50 } else { limit };
-        let mut where_ = String::new();
-        let mut args = vec![];
+        let (mut where_, mut args) = self.hide_unused();
         if !cwd_prefix.is_empty() {
             let esc = cwd_prefix.replace('\\', r"\\").replace('%', r"\%").replace('_', r"\_");
-            where_ = r" WHERE s.cwd LIKE ? ESCAPE '\'".into();
+            where_ += r" AND s.cwd LIKE ? ESCAPE '\'";
             args.push(Value::Text(format!("{esc}%")));
         }
         self.load_sessions(&db, &where_, args, limit, offset.max(0))
+    }
+
+    /// Ids of inactive sessions Copilot created but never used: no
+    /// events.jsonl. A `copilot -p` that fails early (bad agent, model…)
+    /// leaves one behind.
+    fn unused_ids(&self) -> Vec<String> {
+        self.list_state_dirs()
+            .into_iter()
+            .filter(|id| !self.state_dir.join(id).join("events.jsonl").exists() && self.session_status(id).0 != STATUS_ACTIVE)
+            .collect()
+    }
+
+    /// A WHERE clause (on alias s) without the unused sessions, unless they have turns.
+    fn hide_unused(&self) -> (String, Vec<Value>) {
+        let ids = self.unused_ids();
+        let sql = format!(
+            " WHERE (s.id NOT IN ({}) OR EXISTS (SELECT 1 FROM turns t WHERE t.session_id = s.id))",
+            placeholders(ids.len())
+        );
+        (sql, ids.into_iter().map(Value::Text).collect())
     }
 
     /// One session or Error::NotFound.
@@ -392,9 +412,12 @@ impl Store {
     pub fn session_cwds(&self, limit: i64) -> Result<Vec<SessionCwd>> {
         let Some(db) = self.sessions_db()? else { return Ok(vec![]) };
         let limit = if limit <= 0 { -1 } else { limit };
-        let mut stmt = db.prepare("SELECT id, cwd, CAST(updated_at AS TEXT) FROM sessions ORDER BY updated_at DESC LIMIT ?")?;
+        let (where_, mut args) = self.hide_unused();
+        args.push(Value::Integer(limit));
+        let sql = format!("SELECT s.id, s.cwd, CAST(s.updated_at AS TEXT) FROM sessions s{where_} ORDER BY s.updated_at DESC LIMIT ?");
+        let mut stmt = db.prepare(&sql)?;
         let rows: Vec<SessionCwd> = stmt
-            .query_map([limit], |r| Ok(SessionCwd { id: r.get(0)?, cwd: str_or_empty(r, 1)?, updated_at: str_or_empty(r, 2)? }))?
+            .query_map(params_from_iter(args), |r| Ok(SessionCwd { id: r.get(0)?, cwd: str_or_empty(r, 1)?, updated_at: str_or_empty(r, 2)? }))?
             .collect::<rusqlite::Result<_>>()?;
         Ok(rows
             .into_iter()
@@ -806,6 +829,23 @@ INSERT INTO search_index VALUES('hello world file','bbbbbbbb-2','file');",
         assert!(matches!(st.get_session("../x"), Err(Error::NotFound)));
         let s = st.stats().unwrap();
         assert!(s.total_sessions == 2 && s.total_turns == 5 && s.recent_sessions == 1, "{s:?}");
+    }
+
+    #[test]
+    fn unused_sessions_hidden() {
+        let (_h, st) = fixture();
+        let dir = st.state_dir.join("bbbbbbbb-2");
+        fs::create_dir_all(&dir).unwrap();
+        let ids = |st: &Store| st.list_sessions("", 50, 0).unwrap().into_iter().map(|s| s.id).collect::<Vec<_>>();
+        assert_eq!(ids(&st), ["aaaaaaaa-1"]);
+        assert_eq!(st.session_cwds(0).unwrap().len(), 1);
+        fs::write(dir.join("inuse.4242.lock"), "4242").unwrap();
+        assert_eq!(ids(&st).len(), 2, "active stays visible");
+        fs::remove_file(dir.join("inuse.4242.lock")).unwrap();
+        fs::write(dir.join("events.jsonl"), "{}").unwrap();
+        assert_eq!(ids(&st).len(), 2, "used");
+        fs::create_dir_all(st.state_dir.join("aaaaaaaa-1")).unwrap();
+        assert_eq!(ids(&st).len(), 2, "turns keep a session without events.jsonl");
     }
 
     #[test]

@@ -3,6 +3,7 @@
 use regex::Regex;
 use serde::Serialize;
 use serde_json::json;
+use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -14,7 +15,6 @@ pub const MODES: &[&str] = &["interactive", "plan", "autopilot"];
 
 static NAME_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,99}$").unwrap());
 static ANSI_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07").unwrap());
-static AVAILABLE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)available:\s*([^\r\n]+)").unwrap());
 static MCP_LINE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s+(\S+)\s+\(([^)]+)\)\s*$").unwrap());
 static RECENT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#""recentModelIds"\s*:\s*\[([^\]]*)\]"#).unwrap());
 static QUOTED_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#""([^"]+)""#).unwrap());
@@ -183,42 +183,58 @@ pub async fn run(c: &Command, tx: &UnboundedSender<Vec<u8>>) -> i32 {
     code
 }
 
-/// Extracts agent names from the `available: a, b, c` stderr hint.
-pub fn parse_agents(stderr: &str) -> Vec<String> {
-    let clean = ANSI_RE.replace_all(stderr, "");
-    let Some(m) = AVAILABLE_RE.captures(&clean) else { return vec![] };
-    m[1].split(',')
-        .map(|p| p.trim().trim_matches(['.', '\'', '"', '`']).to_string())
-        .filter(|p| !p.is_empty())
-        .collect()
+/// The agent's name as Copilot shows it: the frontmatter `name:`, else the
+/// file name without .agent.md/.md. None for other files.
+fn agent_name(path: &Path) -> Option<String> {
+    let file = path.file_name()?.to_str()?;
+    let stem = file.strip_suffix(".agent.md").or_else(|| file.strip_suffix(".md"))?;
+    let text = std::fs::read_to_string(path).ok()?;
+    let front = text.strip_prefix("---").and_then(|t| t.split("\n---").next()).unwrap_or("");
+    let name = front.lines().find_map(|l| l.strip_prefix("name:")).map(|n| n.trim().trim_matches(['"', '\'']));
+    Some(name.filter(|n| !n.is_empty()).unwrap_or(stem).to_string())
+}
+
+fn subdirs(dir: &Path) -> Vec<PathBuf> {
+    let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    entries.filter(|e| e.file_type().is_ok_and(|t| t.is_dir())).map(|e| e.path()).collect()
+}
+
+/// Custom agents from the files Copilot loads them from: repo/.github/agents,
+/// copilot/agents and agents/ of enabled installed plugins. Reading files
+/// instead of probing the CLI, because every `copilot -p` probe leaves an
+/// empty session behind.
+/// ponytail: misses org/enterprise (remote) agents and custom "agents" paths
+/// in plugin manifests; read them if someone needs those.
+fn agents_from(copilot: &Path, repo: &Path) -> Vec<String> {
+    let settings: serde_json::Value = std::fs::read_to_string(copilot.join("settings.json"))
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+    let mut dirs = vec![repo.join(".github").join("agents"), copilot.join("agents")];
+    for market in subdirs(&copilot.join("installed-plugins")) {
+        for plugin in subdirs(&market) {
+            let key = format!("{}@{}", plugin.file_name().unwrap_or_default().to_string_lossy(), market.file_name().unwrap_or_default().to_string_lossy());
+            if settings["enabledPlugins"][&key] != false {
+                dirs.push(plugin.join("agents"));
+            }
+        }
+    }
+    let mut names: Vec<String> =
+        dirs.iter().flat_map(|d| std::fs::read_dir(d).into_iter().flatten().flatten()).filter_map(|e| agent_name(&e.path())).collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+/// The custom agents Copilot offers for the current directory.
+pub fn discover_agents() -> Vec<String> {
+    agents_from(&crate::paths::copilot_dir(), Path::new("."))
 }
 
 fn run_copilot(args: &[&str], timeout: Duration) -> std::io::Result<crate::util::Output> {
     let mut cmd = std::process::Command::new("copilot");
     cmd.args(args).envs(extra_env());
     crate::util::run_timeout(cmd, timeout)
-}
-
-fn fetch_agents() -> std::io::Result<Vec<String>> {
-    // The CLI exits non-zero for the bogus agent; only the hint matters.
-    let out = run_copilot(&["--agent", "__list__", "-p", "x", "-s"], Duration::from_secs(30))?;
-    Ok(parse_agents(&format!("{}{}", out.stderr, out.stdout)))
-}
-
-/// The custom agents, cached for 5 minutes.
-pub fn discover_agents() -> Vec<String> {
-    static CACHE: Mutex<Option<(Instant, Vec<String>)>> = Mutex::new(None);
-    let mut c = CACHE.lock().unwrap();
-    if let Some((at, list)) = c.as_ref()
-        && at.elapsed() < Duration::from_secs(300) {
-            return list.clone();
-        }
-    let list = fetch_agents().unwrap_or_else(|e| {
-        eprintln!("agents discovery failed: {e}");
-        vec![]
-    });
-    *c = Some((Instant::now(), list.clone()));
-    list
 }
 
 /// An MCP server known to the Copilot CLI.
@@ -342,17 +358,21 @@ mod tests {
     }
 
     #[test]
-    fn agents_hint() {
-        let cases: [(&str, &[&str]); 5] = [
-            ("error: unknown agent '__list__'; available: a, b, c\n", &["a", "b", "c"]),
-            ("\x1b[31mError:\x1b[0m Agent not found. Available: \x1b[1mfoo\x1b[0m, bar-baz\n", &["foo", "bar-baz"]),
-            ("No such agent: __list__\nAvailable: solo.\n", &["solo"]),
-            ("available: a,b ,  c  \r\nmore text", &["a", "b", "c"]),
-            ("nothing useful", &[]),
-        ];
-        for (input, want) in cases {
-            assert_eq!(parse_agents(input), want, "{input:?}");
-        }
+    fn agents_from_files() {
+        let d = tempfile::tempdir().unwrap();
+        let (cop, repo) = (d.path().join("cop"), d.path().join("repo"));
+        let put = |p: PathBuf, body: &str| {
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, body).unwrap();
+        };
+        put(repo.join(".github/agents/stem.agent.md"), "---\nname: \"Fancy Name\"\ndescription: d\n---\nbody\n");
+        put(repo.join(".github/agents/plain.md"), "---\r\ndescription: d\r\n---\r\nname: not-frontmatter\r\n");
+        put(repo.join(".github/agents/notes.txt"), "x");
+        put(cop.join("agents/user.agent.md"), "no frontmatter");
+        put(cop.join("installed-plugins/mkt/on/agents/plug.agent.md"), "");
+        put(cop.join("installed-plugins/mkt/off/agents/hidden.agent.md"), "");
+        put(cop.join("settings.json"), r#"{"enabledPlugins": {"off@mkt": false, "on@mkt": true}}"#);
+        assert_eq!(agents_from(&cop, &repo), ["Fancy Name", "plain", "plug", "user"]);
     }
 
     #[test]
